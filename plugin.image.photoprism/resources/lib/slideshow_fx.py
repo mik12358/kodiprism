@@ -33,12 +33,17 @@ def _call(execute, method, params):
     return out if isinstance(out, dict) else None
 
 
-def get_value(execute, setting=SETTING_ID):
-    """Current boolean value of a Kodi setting, or None if it cannot be read."""
+def get_setting(execute, setting):
+    """Current value of any Kodi setting, or None if it cannot be read (unknown, hidden on this platform, error)."""
     out = _call(execute, "Settings.GetSettingValue", {"setting": setting})
     if not out or "error" in out:
         return None
-    value = (out.get("result") or {}).get("value")
+    return (out.get("result") or {}).get("value")
+
+
+def get_value(execute, setting=SETTING_ID):
+    """Current boolean value of a Kodi setting, or None if it cannot be read."""
+    value = get_setting(execute, setting)
     return value if isinstance(value, bool) else None
 
 

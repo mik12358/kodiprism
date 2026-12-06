@@ -78,10 +78,15 @@ def test_slideshow_from_here():
     SELECT["value"] = 2; run("?action=slideshow&begin=h2"); check("beginslide" not in LOG["builtin"][0], "no beginslide in random mode")
 
 
+def fx_calls():
+    """JSON-RPC calls about the pan/zoom setting (reading the GUI size limit is unrelated)."""
+    return [c for c in RPC["calls"] if c[1].get("setting") != "videoscreen.limitguisize"]
+
+
 def test_pan_zoom_via_plugin():
     """The plugin side of the pan/zoom guard."""
     fresh(debug_log="false"); kodi(); run("?action=slideshow")
-    check(RPC["calls"] == [] and KODI_SETTINGS["slideshow.displayeffects"] is True and len(LOG["builtin"]) == 1 and "service is not running" in read_log(),
+    check(fx_calls() == [] and KODI_SETTINGS["slideshow.displayeffects"] is True and len(LOG["builtin"]) == 1 and "service is not running" in read_log(),
           "pan/zoom: background service not running -> Kodi setting untouched, slideshow still starts, warning logged")
     fresh(); kodi(); WIN[fx.SERVICE_PROP] = "1"; run("?action=slideshow")
     check(KODI_SETTINGS["slideshow.displayeffects"] is False and json.load(open(STATE))["value"] is True and len(LOG["builtin"]) == 1, "pan/zoom switched off before the slideshow, previous value saved")
@@ -89,7 +94,7 @@ def test_pan_zoom_via_plugin():
     fresh(); kodi(); WIN[fx.SERVICE_PROP] = "1"; KODI_SETTINGS["slideshow.displayeffects"] = False; run("?action=slideshow")
     check(not os.path.exists(STATE) and not any(c[0] == "Settings.SetSettingValue" for c in RPC["calls"]), "effects already off: nothing changed, nothing to restore")
     fresh(disable_pan_zoom="false"); kodi(); WIN[fx.SERVICE_PROP] = "1"; run("?action=slideshow")
-    check(RPC["calls"] == [] and len(LOG["builtin"]) == 1, "option turned off: no JSON-RPC at all")
+    check(fx_calls() == [] and len(LOG["builtin"]) == 1, "option turned off: no JSON-RPC about pan/zoom at all")
     fresh(); kodi(fail_get=True); WIN[fx.SERVICE_PROP] = "1"; run("?action=slideshow")
     check(not os.path.exists(STATE) and len(LOG["builtin"]) == 1 and "Cannot read Kodi setting" in read_log(), "cannot read the Kodi setting: left alone, warning, slideshow starts")
     fresh(); kodi(fail_set=True); WIN[fx.SERVICE_PROP] = "1"; run("?action=slideshow")

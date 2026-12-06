@@ -7,7 +7,7 @@ import json, os, socket, tempfile, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import requests  # noqa: F401  (tests use requests.exceptions through this module)
-from kodi_mocks import PROFILE, SETTINGS, LOG, KBCFG, SELECT, YESNO, LANG, WIN, ACTIVE, KODI_SETTINGS, RPC, MONITOR, ADDON_DIR  # noqa: F401
+from kodi_mocks import PROFILE, SETTINGS, LOG, KBCFG, SELECT, YESNO, LANG, WIN, ACTIVE, KODI_SETTINGS, RPC, MONITOR, ADDON_DIR, SCREEN  # noqa: F401
 
 # ---- fake PhotoPrism ----
 PHOTOS = [{"UID": "p%d" % i, "Hash": "h%d" % i, "Title": "Photo %d" % i,
@@ -28,6 +28,50 @@ ALBUM_DATES.update({"b0": "2008-08-02T10:00:00Z", "b1": "2008-11-23T10:00:00Z", 
                     "b3": "2019-03-10T10:00:00Z", "b4": "2009-12-07T10:00:00Z"})
 HITS = {"session": 0, "photos": 0, "thumb": 0, "album_dates": 0, "albums_params": [], "photos_params": []}
 MANY = [{"UID": "m%d" % i, "Hash": "mh%d" % i, "Title": "Many %d" % i, "Type": "image"} for i in range(1250)]
+HITS["fit"] = []
+SVG = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>'
+THUMBS = [{"size": n, "usage": "", "w": w, "h": h} for n, w, h in (("fit_720", 720, 720), ("fit_1280", 1280, 1024),
+          ("fit_1920", 1920, 1200), ("fit_2560", 2560, 1600), ("fit_4096", 4096, 4096), ("fit_5120", 5120, 5120),
+          ("fit_7680", 7680, 4320))]
+# how the fake PhotoPrism serves full-size pictures: limit = thumbLimit (1920 = PhotoPrism's default), originals' sizes,
+# ICC profile names per hash, PNG instead of JPEG, readable /config/options
+PICS = {"limit": 1920, "uncached": False, "orig": {}, "icc": {}, "png": False, "options": None}
+
+
+def icc_profile(name):
+    """A minimal ICC v2 profile whose 'desc' tag holds `name`."""
+    import struct
+    desc = b"desc" + b"\0" * 4 + struct.pack(">I", len(name) + 1) + name.encode() + b"\0"
+    body = struct.pack(">I", 1) + struct.pack(">4sII", b"desc", 144, len(desc))
+    head = struct.pack(">I", 144 + len(desc)) + b"\0" * 124
+    return head + body + desc
+
+
+def make_jpeg(w, h, icc=None, progressive=True, pad=0):
+    """Header-only JPEG of w x h (APP0, optional ICC in two APP2 chunks, padding APPn, SOF, SOS); enough for a header reader."""
+    import struct
+    out = b"\xff\xd8" + b"\xff\xe0" + struct.pack(">H", 16) + b"JFIF\0\x01\x01\0\0\x01\0\x01\0\0"
+    if icc:
+        prof = icc_profile(icc); half = len(prof) // 2
+        for i, chunk in enumerate((prof[:half], prof[half:])):
+            seg = b"ICC_PROFILE\0" + bytes([i + 1, 2]) + chunk
+            out += b"\xff\xe2" + struct.pack(">H", len(seg) + 2) + seg
+    if pad:
+        out += b"\xff\xed" + struct.pack(">H", pad + 2) + b"\0" * pad
+    sof = bytes([8]) + struct.pack(">HH", h, w) + bytes([3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1])
+    out += (b"\xff\xc2" if progressive else b"\xff\xc0") + struct.pack(">H", len(sof) + 2) + sof
+    return out + b"\xff\xda\x00\x08\x01\x01\x00\x00\x3f\x00" + b"\x55" * 2048 + b"\xff\xd9"
+
+
+def make_png(w, h, icc=None):
+    import struct, zlib
+    chunk = lambda k, d: struct.pack(">I", len(d)) + k + d + struct.pack(">I", zlib.crc32(k + d) & 0xffffffff)
+    out = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+    if icc:
+        out += chunk(b"iCCP", icc.encode() + b"\0\0" + zlib.compress(b"x"))
+    return out + chunk(b"IDAT", zlib.compress(b"\0" * 16)) + chunk(b"IEND", b"")
+
+
 MODE = {"slow": False, "expire": False, "big": False, "dates_500": False, "many": False,
         "force": None, "status401": False, "expire_on_dates": False}
 class H(BaseHTTPRequestHandler):
@@ -38,6 +82,28 @@ class H(BaseHTTPRequestHandler):
             s.send_response(code); s.send_header("Content-Type", ct); s.send_header("Content-Length", str(len(b))); s.end_headers(); s.wfile.write(b)
         except (BrokenPipeError, ConnectionResetError):
             pass  # client gave up (the timeout test)
+    def send_picture(s, h, size):
+        """Mimic PhotoPrism 261029 (internal/api/thumbnails.go): sizes above PICS["limit"] become the largest public
+        size within it; fit_3840 is never pre-generated (placeholder SVG unless PICS["uncached"])."""
+        w, hh = PICS["orig"].get(h, (4000, 3000))   # the photos JSON reports the same size (see /api/v1/photos)
+        lim = PICS["limit"]
+        served = size if PICS["uncached"] else disp.served_size(size, lim)
+        if served == "fit_3840" and not PICS["uncached"] and not (w <= 3840 and hh <= 2400):
+            return s.send(200, SVG, "image/svg+xml")
+        body = make_png(*disp.expected_dims(served, w, hh)) if PICS["png"] else \
+            make_jpeg(*disp.expected_dims(served, w, hh), icc=PICS["icc"].get(h))
+        rng = s.headers.get("Range", "")
+        if rng.startswith("bytes=0-"):
+            end = min(int(rng[8:]), len(body) - 1)
+            part = body[:end + 1]
+            try:
+                s.send_response(206); s.send_header("Content-Type", "image/jpeg")
+                s.send_header("Content-Range", "bytes 0-%d/%d" % (end, len(body)))
+                s.send_header("Content-Length", str(len(part))); s.end_headers(); s.wfile.write(part)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            return
+        return s.send(200, body, "image/jpeg")
     def authed(s):
         t = s.headers.get("Authorization", "")
         return t in ("Bearer sess-tok", "Bearer app-pass") and not MODE["expire"]
@@ -54,11 +120,19 @@ class H(BaseHTTPRequestHandler):
         HITS["ua"] = s.headers.get("User-Agent")
         if u.path.startswith("/api/v1/t/") or "/t/prev/" in u.path:
             HITS["thumb"] += 1
-            return s.send(200, b"\xff\xd8JPEG" + u.path.encode(), "image/jpeg") if "/prev/" in u.path else s.send(403, {})
+            if "/prev/" not in u.path: return s.send(403, {})
+            size = u.path.rsplit("/", 1)[1]
+            if size.startswith("fit_"):      # full-size pictures: a real JPEG header of the size PhotoPrism would send
+                HITS["fit"].append((size, s.headers.get("Range")))
+                return s.send_picture(u.path.split("/")[4], size)
+            return s.send(200, b"\xff\xd8JPEG" + u.path.encode(), "image/jpeg")
         if MODE["force"] and u.path == MODE["force"][0]: return s.send(*MODE["force"][1:])   # (path, code, body[, content type])
         if u.path == "/api/v1/status": return s.send(401, {}) if MODE["status401"] else s.send(200, {"status": "operational"})
         if not s.authed(): return s.send(401, {"error": "Unauthorized"})
-        if u.path == "/api/v1/config": return s.send(200, {"previewToken": "prev", "downloadToken": "dl", "version": "test-1.2"})
+        if u.path == "/api/v1/config": return s.send(200, {"previewToken": "prev", "downloadToken": "dl", "version": "test-1.2",
+                                                           "thumbLimit": PICS["limit"], "thumbs": THUMBS})
+        if u.path == "/api/v1/config/options":
+            return s.send(200, PICS["options"]) if PICS["options"] else s.send(403, {"error": "Permission denied"})
         off, cnt = int(q.get("offset", 0)), int(q.get("count", 10))
         if u.path == "/api/v1/albums":
             HITS["albums_params"].append(q)
@@ -77,12 +151,15 @@ class H(BaseHTTPRequestHandler):
             items = MANY if MODE["many"] else PHOTOS
             if q.get("q") == "label:cat": items = PHOTOS[:1]
             if "type:image" in q.get("q", ""): items = [p for p in items if p["Type"] == "image"]
-            return s.send(200, items[off:off + cnt])
+            page = [dict(p, Width=PICS["orig"][p["Hash"]][0], Height=PICS["orig"][p["Hash"]][1]) if p.get("Hash") in PICS["orig"]
+                    else p for p in items[off:off + cnt]]
+            return s.send(200, page)
         s.send(404, {})
 srv = ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
 SETTINGS["server_url"] = "http://127.0.0.1:%d" % srv.server_port
 
 from resources.lib import plugin, cache, api as api_mod, logger as logger_mod, catalog as cat, slideshow_fx as fx  # noqa: E402,F401
+from resources.lib import display as disp  # noqa: E402
 
 GOOD = "http://127.0.0.1:%d" % srv.server_port
 LOGFILE = os.path.join(PROFILE, "debug.log")
@@ -94,6 +171,8 @@ DEFAULT_SETTINGS = dict(SETTINGS)
 DEFAULT_MODE = dict(MODE)
 DEFAULT_KODI_SETTINGS = dict(KODI_SETTINGS)
 DEFAULT_BIG = [dict(b) for b in BIG]
+DEFAULT_SCREEN = dict(SCREEN)
+DEFAULT_PICS = {k: (dict(v) if isinstance(v, dict) else v) for k, v in PICS.items()}
 
 
 def check(c, msg):
@@ -152,5 +231,5 @@ def kodi(**kw):
 
 __all__ = ["json", "os", "tempfile", "time", "requests", "PROFILE", "SETTINGS", "LOG", "KBCFG", "SELECT", "YESNO", "LANG",
            "WIN", "ACTIVE", "KODI_SETTINGS", "RPC", "MONITOR", "ADDON_DIR", "PHOTOS", "ALBUMS", "BIG", "HITS", "MODE", "srv",
-           "plugin", "cache", "api_mod", "logger_mod", "cat", "fx", "GOOD", "LOGFILE", "STATE", "DEAD", "check", "run", "run_h",
+           "plugin", "cache", "api_mod", "logger_mod", "cat", "fx", "disp", "PICS", "SCREEN", "SVG", "make_jpeg", "make_png", "icc_profile", "GOOD", "LOGFILE", "STATE", "DEAD", "check", "run", "run_h",
            "reset", "read_log", "fresh", "labels", "PQ", "notes", "kodi"]

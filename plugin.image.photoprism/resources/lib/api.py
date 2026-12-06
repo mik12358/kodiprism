@@ -96,6 +96,8 @@ class PhotoPrism(object):
         self.preview_token = "public"
         self.download_token = ""
         self.session_id = None
+        self.thumb_limit = 0    # /config thumbLimit: largest thumbnail size the server delivers (0 = not reported)
+        self.thumbs = []        # /config thumbs: the public sizes, [{"size", "w", "h", ...}]
 
     # ---- low level ----
     def _headers(self):
@@ -160,6 +162,13 @@ class PhotoPrism(object):
         cfg = cfg or {}
         self.preview_token = cfg.get("previewToken") or self.preview_token
         self.download_token = cfg.get("downloadToken") or self.download_token
+        try:
+            self.thumb_limit = int(cfg.get("thumbLimit") or self.thumb_limit or 0)
+        except (TypeError, ValueError):
+            pass
+        if isinstance(cfg.get("thumbs"), list):
+            self.thumbs = [{"size": t.get("size"), "w": t.get("w"), "h": t.get("h")}
+                           for t in cfg["thumbs"] if isinstance(t, dict)]
 
     # ---- auth ----
     def login_password(self, username, password):
@@ -185,15 +194,28 @@ class PhotoPrism(object):
         self.session_id = state.get("session_id")
         self.preview_token = state.get("preview_token", "public")
         self.download_token = state.get("download_token", "")
+        self.thumb_limit = state.get("thumb_limit", 0) or 0
+        self.thumbs = state.get("thumbs") or []
 
     def state(self):
         return {"token": self.token, "session_id": self.session_id,
-                "preview_token": self.preview_token, "download_token": self.download_token}
+                "preview_token": self.preview_token, "download_token": self.download_token,
+                "thumb_limit": self.thumb_limit, "thumbs": self.thumbs}
 
     def refresh_config(self):
         cfg = self._req("GET", "/config")
         self._apply_config(cfg)
         return cfg
+
+    def config_options(self):
+        """Server options (GET /config/options): admin accounts only. None when the server refuses."""
+        try:
+            data = self._req("GET", "/config/options")
+        except AuthError:
+            raise
+        except ApiError:
+            return None
+        return data if isinstance(data, dict) else None
 
     # ---- data ----
     def albums(self, count=60, offset=0, atype="album", q="", order=None):
@@ -249,6 +271,32 @@ class PhotoPrism(object):
 
     def video_url(self, file_hash, fmt="avc"):
         return "%s/api/v1/videos/%s/%s/%s" % (self.base, file_hash, quote(self.preview_token), fmt)
+
+    def fetch_sample(self, url, head=0):
+        """Download a picture (or only its first `head` bytes, with a Range request) and time it.
+
+        Returns {"status", "ms", "data", "bytes"}; "bytes" is the full size when the server reports it
+        (Content-Range / Content-Length), else len(data). status 0 = the request failed.
+        """
+        hdrs = self._headers()
+        hdrs["Accept"] = "image/*,*/*"
+        if head:
+            hdrs["Range"] = "bytes=0-%d" % (head - 1)
+        t0 = time.time()
+        try:
+            r = self.http.get(url, headers=hdrs, timeout=self.timeout, verify=self.verify)
+        except requests.exceptions.RequestException as e:
+            self.log.debug("sample %s failed: %s: %s" % (url, e.__class__.__name__, e))
+            return {"status": 0, "ms": int((time.time() - t0) * 1000), "data": b"", "bytes": 0}
+        data = r.content or b""
+        total = len(data)
+        rng = r.headers.get("Content-Range", "")
+        if "/" in rng and rng.rsplit("/", 1)[1].isdigit():
+            total = int(rng.rsplit("/", 1)[1])
+        ms = int((time.time() - t0) * 1000)
+        self.log.debug("sample %s -> HTTP %d, %d bytes (%d ms)" % (url, r.status_code, len(data), ms))
+        return {"status": r.status_code, "ms": ms, "data": data if r.status_code in (200, 206) else b"",
+                "bytes": total, "type": r.headers.get("Content-Type", "")}
 
     def fetch_bytes(self, url):
         t0 = time.time()

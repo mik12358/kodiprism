@@ -15,8 +15,8 @@ import xbmcgui
 import xbmcplugin
 import xbmcvfs
 
-from resources.lib import catalog, slideshow_fx
-from resources.lib.api import PhotoPrism, ApiError, AuthError, normalize_base_url
+from resources.lib import catalog, display, slideshow_fx
+from resources.lib.api import PhotoPrism, ApiError, AuthError, ForbiddenError, normalize_base_url
 from resources.lib.cache import DiskCache, resolve_dir
 from resources.lib.logger import AddonLog
 
@@ -34,6 +34,7 @@ LISTING_MAX_AGE = 600  # seconds: photo/album listings are re-read after 10 min 
 # Actions that build no directory. When picked from a list (a real handle) the list is closed as "failed",
 # which makes Kodi stay where it is (no spinner, no error); via RunPlugin the handle is -1 and nothing is done.
 ACTION_ONLY = ("slideshow", "clear_cache")
+PROBE_BYTES = 131072  # enough for the header of a PhotoPrism preview (metadata stripped)
 
 
 # ids in resources/language/*/strings.po (English is the source text; Italian is translated)
@@ -78,7 +79,9 @@ class Plugin(object):
         self.params = dict(parse_qsl(argv[2].lstrip("?"))) if len(argv) > 2 else {}
         self.page_size = s_int("page_size", 60)
         self.thumb_size = s("thumb_size") or "tile_500"
-        self.full_size = s("full_size") or "fit_1920"
+        self.full_size = s("full_size") or "auto"
+        self._screen: Optional[dict] = None
+        self._probe: Optional[Tuple[str, str, int, int]] = None
         self.log = AddonLog(ADDON_ID, PROFILE, s_bool("debug_log"))
         self.log.add_secret(s("password"), s("token"))
         self.user_agent = "KodiPrism/%s" % (ADDON.getAddonInfo("version") or "dev")
@@ -210,6 +213,31 @@ class Plugin(object):
             t.join(60)
         self.cache.evict()
 
+    def run_probe(self):
+        """After a slideshow list is handed to Kodi: read the header of its first picture (one small Range request)
+        and remember what really arrives, so Support info and the log can say it."""
+        if not self._probe or self.api is None:
+            return
+        h, url, ow, oh = self._probe
+        self._probe = None
+        size = self.picture_size()
+        res = self.api.fetch_sample(url, head=PROBE_BYTES)
+        info = display.image_info(res["data"]) or {}
+        ew, eh = display.expected_dims(size, ow, oh) if size != "original" else (ow, oh)
+        gw, gh = self.screen()["gui"]
+        self._stat("last_picture", size=size, got="%dx%d" % (info.get("width", 0), info.get("height", 0)),
+                   expected="%dx%d" % (ew, eh), interface="%dx%d" % (gw, gh), format=info.get("format", "none"),
+                   icc=info.get("icc") or "none", http=res["status"], kb=res["bytes"] // 1024, ms=res["ms"])
+        w, hh = info.get("width", 0), info.get("height", 0)
+        if info.get("format") == "svg":
+            self.log.warning("Slideshow picture %s: PhotoPrism sent a placeholder for %s (size not available); "
+                             "see Settings > Troubleshooting > Check picture quality" % (h, size))
+        elif w and ew and (w + 2 < ew or hh + 2 < eh):
+            self.log.warning("Slideshow picture %s: asked %s, expected %dx%d, received %dx%d (reduced by PhotoPrism); "
+                             "see Settings > Troubleshooting > Check picture quality" % (h, size, ew, eh, w, hh))
+        else:
+            self.log.info("Slideshow picture %s: %s -> %dx%d %s" % (h, size, w, hh, info.get("format", "?")))
+
     def add_dir(self, label, url, thumb=None, folder=True):
         li = xbmcgui.ListItem(label)
         li.setArt({"icon": thumb or ICON, "thumb": thumb or ICON, "fanart": FANART})
@@ -298,6 +326,7 @@ class Plugin(object):
                 s_int("cache_ttl_hours", 24), flag("prefetch")),
             "Background service: %s | pan/zoom restore pending: %s" % (
                 "running" if alive else "NOT running", "yes" if os.path.exists(os.path.join(PROFILE, slideshow_fx.STATE_NAME)) else "no"),
+            "Display: %s" % self._display_line(),
             "Debug logging: %s" % ("on" if self.log.debug_enabled else "off"), "",
             "Latest measurements:"]
         if not stats:
@@ -306,6 +335,102 @@ class Plugin(object):
             lines.append("  %s: %s" % (name, ", ".join("%s=%s" % (k, v[k]) for k in sorted(v))))
         lines += ["", "Last log lines:", (self.log.tail(15).rstrip() or "(log is empty)")]
         xbmcgui.Dialog().textviewer("KodiPrism - support info", "\n".join(lines))
+
+    def _display_line(self):
+        sc = self.screen()
+        last: dict = {}
+        try:
+            with open(os.path.join(PROFILE, "stats.json"), encoding="utf-8") as fh:
+                last = json.load(fh).get("last_picture") or {}
+        except (OSError, ValueError):
+            pass
+        return "output %s | interface %dx%d (GUI limit %s) | full size %s -> %s | last picture %s" % (
+            sc["mode"] or "unknown", sc["gui"][0], sc["gui"][1], sc["limit"], self.full_size, self.picture_size(),
+            ("%s of %s (expected %s)" % (last.get("got"), last.get("size"), last.get("expected"))) if last else "not measured")
+
+    def check_display(self):
+        """Settings > Troubleshooting > Check picture quality: every link from PhotoPrism to the TV, measured."""
+        sc = self.screen()
+        gw, gh = sc["gui"]
+        lines = ["KodiPrism - picture quality check (what reaches the TV, link by link)", "", "KODI"]
+        lines.append("  Output mode: %s" % (sc["mode"] or "unknown (System.ScreenMode empty)"))
+        lines.append("  Interface drawn at: %dx%d%s" % (gw, gh, "" if sc["known"] else " (assumed: Kodi did not report it)"))
+        lines.append("  Set GUI resolution limit: %s" % (
+            display.LIMIT_NAMES.get(sc["limit"], sc["limit"]) if sc["limit"] is not None else "not available on this system"))
+        fx_on = slideshow_fx.get_value(xbmc.executeJSONRPC)
+        guard = s_bool("disable_pan_zoom") if s("disable_pan_zoom") else True
+        alive = xbmcgui.Window(10000).getProperty(slideshow_fx.SERVICE_PROP) == "1"
+        effects = bool(fx_on) and not (guard and alive)
+        lines.append("  Pan and zoom: %s%s" % ({True: "on", False: "off", None: "unknown"}[fx_on],
+                                                " (switched off by KodiPrism during its slideshows)" if fx_on and guard and alive else ""))
+        api = self.connect()
+        try:
+            cfg = api.refresh_config()
+        except ForbiddenError:
+            cfg = {}
+        size = self.picture_size()
+        lines += ["", "KODIPRISM", "  Slideshow / full image size: %s%s" % (
+            self.full_size, " -> %s (smallest PhotoPrism size covering %dx%d)" % (size, gw, gh) if self.full_size == "auto" else "")]
+        lines += ["", "PHOTOPRISM", "  Version: %s" % (cfg.get("version") or "?"),
+                  "  thumbLimit (largest size delivered): %s" % (api.thumb_limit or "not reported")]
+        if size in display.ALL_FIT:
+            served = display.served_size(size, api.thumb_limit)
+            lines.append("  %s requests are answered with: %s" % (size, served if served != size else size + " (as asked)"))
+        opts = api.config_options()
+        if opts:
+            keys = ("ThumbLibrary", "ThumbColor", "ThumbSize", "ThumbSizeUncached", "ThumbUncached", "JpegQuality")
+            lines.append("  Options: " + ", ".join("%s=%s" % (k, opts.get(k)) for k in keys if k in opts))
+        else:
+            lines.append("  Options: not readable with this account (admin only) - fine, the measurement below decides")
+        samples, rows = self._measure(api, size)
+        lines += ["", "MEASURED (newest photos, downloaded now)"] + (rows or ["  no photos found"])
+        facts = {"screen": sc["screen"] if sc["known"] else (0, 0), "hz": sc["hz"], "gui": (gw, gh), "limit": sc["limit"],
+                 "effects": effects, "setting": self.full_size, "requested": size, "thumb_limit": api.thumb_limit,
+                 "samples": samples}
+        lines += ["", "VERDICT"]
+        for level, text in display.advice(facts):
+            lines.append("  [%s] %s" % (level.upper(), text))
+            self.log.info("check_display: [%s] %s" % (level, text))
+        lines += ["", "Field test: put a 3840x2160 one-pixel grid in an album and start a slideshow of it; every line must be",
+                  "sharp and evenly spaced. Kodi's own timing: enable debug logging in Kodi and look for",
+                  "'Time for loading N images' in kodi.log after the slideshow."]
+        xbmcgui.Dialog().textviewer("KodiPrism - picture quality", "\n".join(lines))
+
+    def _measure(self, api, size, count=3):
+        """Download the newest pictures at fit_1920 and at `size`; returns (samples for `size`, report lines)."""
+        photos = [p for p in api.photos(count=count, q="type:image", order="newest")["items"] if p.get("Hash")][:count]
+        sizes = ["fit_1920"] + ([size] if size != "fit_1920" else [])
+        samples: list = []
+        rows: list = []
+        totals: dict = {}
+        for p in photos:
+            ow, oh = int(p.get("Width") or 0), int(p.get("Height") or 0)
+            rows.append("  %s (original %dx%d)" % (api.title(p), ow, oh))
+            for name in sizes:
+                url = api.download_url(p["Hash"]) if name == "original" else api.thumb_url(p["Hash"], name)
+                res = api.fetch_sample(url)
+                info = display.image_info(res["data"]) or {"format": "none", "width": 0, "height": 0, "icc": None}
+                ew, eh = (ow, oh) if name == "original" else display.expected_dims(name, ow, oh)
+                w, h = info.get("width", 0), info.get("height", 0)
+                note = ""
+                if info["format"] == "svg":
+                    note = "  <- placeholder icon, not a picture"
+                elif w and ew and (w + 2 < ew or h + 2 < eh):
+                    note = "  <- expected %dx%d" % (ew, eh)
+                rows.append("    %-9s %dx%d %s, %d KB, %d ms, profile: %s, texture %.1f MB%s" % (
+                    name, w, h, info["format"].upper(), res["bytes"] // 1024, res["ms"],
+                    info.get("icc") or "none (sRGB)", display.texture_mb(w, h), note))
+                t = totals.setdefault(name, [0, 0, 0])
+                t[0] += 1; t[1] += res["ms"]; t[2] += res["bytes"]
+                if name == size:
+                    samples.append({"w": w, "h": h, "exp_w": ew, "exp_h": eh, "format": info["format"], "icc": info.get("icc")})
+        for name in sizes:
+            if name in totals and totals[name][0]:
+                n, ms, b = totals[name]
+                rows.append("  average %s: %d ms, %d KB per picture" % (name, ms // n, b // n // 1024))
+        self._stat("picture_check", size=size, pictures=len(photos),
+                   **{"%s_ms" % k: v[1] // max(v[0], 1) for k, v in totals.items()})
+        return samples, rows
 
     def _progress_bg(self):
         """Lazy background progress dialog: only shown when there is real work to do."""
@@ -438,6 +563,10 @@ class Plugin(object):
                         break
             items = items[:limit]
             rows, more = pos, False
+            first = next((p for p in items if p.get("Hash") and p.get("Type") not in ("video", "live", "animated")), None)
+            if first:
+                self._probe = (first["Hash"], self.image_url(first["Hash"]), int(first.get("Width") or 0),
+                               int(first.get("Height") or 0))
             self._stat("slideshow_list", images=len(items), order=order, seconds=round(time.time() - t_list, 2))
         else:
             res = self._photo_query(offset, q, album, self.page_size, order)
@@ -499,9 +628,32 @@ class Plugin(object):
 
     def image_url(self, h):
         api = self.connect()
-        if self.full_size == "original":
+        size = self.picture_size()
+        if size == "original":
             return api.download_url(h)
-        return api.thumb_url(h, self.full_size)
+        return api.thumb_url(h, size)
+
+    def screen(self):
+        """What Kodi draws at: output mode, refresh rate, GUI limit and the resulting interface size."""
+        if self._screen is None:
+            mode = xbmc.getInfoLabel("System.ScreenMode")
+            mw, mh, hz = display.parse_mode(mode)
+            try:
+                sw, sh = int(xbmc.getInfoLabel("System.ScreenWidth")), int(xbmc.getInfoLabel("System.ScreenHeight"))
+            except ValueError:
+                sw, sh = mw, mh
+            limit = slideshow_fx.get_setting(xbmc.executeJSONRPC, "videoscreen.limitguisize")
+            limit = limit if isinstance(limit, int) and not isinstance(limit, bool) else None
+            self._screen = {"mode": mode, "screen": (sw, sh), "hz": hz, "limit": limit,
+                            "gui": display.gui_size(sw, sh, hz, limit or 0), "known": sw > 0 and sh > 0}
+        return self._screen
+
+    def picture_size(self):
+        """The PhotoPrism size to ask for: the setting, or for 'auto' the smallest fit size covering Kodi's interface."""
+        if self.full_size != "auto":
+            return self.full_size
+        gw, gh = self.screen()["gui"]
+        return display.pick_fit(gw, gh, self.api.thumbs if self.api else None)
 
     def search(self):
         q = self.params.get("q")
@@ -541,6 +693,9 @@ class Plugin(object):
         if begin and order != "random":  # "slideshow from here": start at that picture
             args.append('beginslide="%s"' % self.image_url(begin))
         self._prepare_effects()
+        sc = self.screen()
+        self.log.info("Slideshow pictures: interface %dx%d (output %s, GUI limit %s), full size %s -> %s" % (
+            sc["gui"][0], sc["gui"][1], sc["mode"] or "unknown", sc["limit"], self.full_size, self.picture_size()))
         self.log.info("Starting slideshow: order=%s album=%s q=%s begin=%s" % (
             order, self.params.get("album", ""), q, begin or "-"))
         xbmc.executebuiltin("SlideShow(%s)" % ",".join(args))
@@ -636,6 +791,7 @@ class Plugin(object):
         routes = {None: self.root, "albums": self.albums, "photos": self.photos,
                   "search": self.search, "search_albums": self.search_albums, "play": self.play,
                   "slideshow": self.slideshow, "slideshow_settings": self.slideshow_settings, "support_info": self.support_info,
+                  "check_display": self.check_display,
                   "clear_cache": self.clear_cache, "test_connection": self.test_connection,
                   "show_log": self.show_log, "clear_log": self.clear_log}
         fn = routes.get(action)
@@ -669,6 +825,7 @@ class Plugin(object):
                 self._close_action()
             if self.api:
                 self.run_prefetch()
+                self.run_probe()
 
     def _close_action(self):
         if self.handle >= 0:

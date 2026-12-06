@@ -227,3 +227,62 @@ Probe: `tests/live_auth.py`, step of `live.yml` (runs 46151641586 and 4615214012
 - Not verified here (web UI): the revoke button in *Settings > Account > Apps and Devices* (documented flow for creating app passwords; the owner reports revoking works there).
 - PhotoPrism docs used: User Guide > Users > Client credentials / app passwords, Settings > Account, Two-factor authentication (with 2FA on, apps can no longer use the account password).
 
+
+## 19. Pictures in 4K (1.4.0)
+### Kodi 21 [verified in source, branch Omega f8815ee, 2026-12-06; not on a real box]
+- The slideshow loads each picture with `CTexture::LoadFromFile(path, maxW, maxH)` where `maxW = maxH =
+  GetMaxTextureSize()` (`CGUIWindowSlideShow::GetCheckedSize`), i.e. the GPU limit (GL: probed, up to 65536), **not**
+  the screen. No advancedsettings value limits slideshow pictures (`imageres`/`fanartres` are for the texture cache
+  of thumbnails/fanart). `MAX_PICTURE_SIZE 2048*2048` only sets the `bFullSize` flag.
+- The picture is drawn in GUI coordinates (`CSlideShowPic::Render`, scale = screen/picture, `fScale *= m_fZoomAmount`,
+  pan/zoom multiplies further), into the GUI surface. On GBM (LibreELEC) that surface is created at
+  `res.iWidth x res.iHeight` (`WinSystemGbmEGLContext::CreateNewWindow`), which `DRMUtils::GetResolutionInfo` derives
+  from the mode and `videoscreen.limitguisize` (0 Unlimited, 1 720, 2 1080/720 >30 Hz, 3 1080, 4 Unlimited/1080
+  >30 Hz; default 0, Expert level, label *Set GUI resolution limit*, applies only to modes above 1920x1080).
+  `display.gui_size()` copies this table.
+- `System.ScreenWidth/Height` return `iScreenWidth/iScreenHeight` (the **output mode**), not the GUI size; hence the
+  JSON-RPC read of `videoscreen.limitguisize` (it is visible, so readable, only on GBM; elsewhere the read fails and
+  the add-on assumes no limit).
+- Pixel-exact display needs pan/zoom off (`EFFECT_NONE`) and no overscan calibration: with effects on, the black-bar
+  compensation and the float/zoom effects scale the picture above 1:1.
+- Kodi logs `Time for loading N images: X ms, average Y ms` (LOGDEBUG) when a slideshow ends: the real decode cost
+  on the box.
+- Add-on settings saved with `default="true"` are reset to the new default when the default changes
+  (`CSettingsManager::LoadSetting`): this is why `full_size` moves to `auto` only for users who never changed it.
+
+### PhotoPrism 261029-963b58c50 [verified on a real server, workflow live-4k run 47697422644, 2026-12-06]
+Six configurations of the official image, pictures from `tools/make_4k_photos.py`, read with `display.image_info`:
+- The official **Docker image runs with `ThumbUncached=true`** (thumbLimit 7680): every size up to 7680 is rendered
+  on first request (170-300 ms for a 24 MP photo on the runner) and then served from disk (1-5 ms).
+- `PHOTOPRISM_THUMB_UNCACHED=false` + default size (what the owner's LXC install reports: `thumbLimit 1920`):
+  fit_2560/3840/4096 are all answered with **fit_1920** (6000x4000 -> 1800x1200). `display.served_size()` predicted
+  every case of every configuration correctly.
+- `THUMB_SIZE=3840` (uncached off, `photoprism thumbs` run): **fit_3840 returns an SVG placeholder** for originals
+  larger than 3840x2400 (it is not a public size, never pre-generated, and below the limit so no fallback);
+  fit_4096 is cut to fit_2560. Do not recommend it.
+- `THUMB_SIZE=4096` (uncached off, `photoprism thumbs`): fit_4096 works (6000x4000 -> 4096x2731, 6000x3375 ->
+  4096x2304); fit_3840 again a placeholder for big originals. Hence `auto` uses the public sizes (fit_4096 for 4K).
+- A 3840x2160 one-pixel grid (PNG or JPEG) comes back at 3840x2160 for fit_3840/fit_4096 (never upscaled), as JPEG
+  q83 4:2:0: grid score 0.979-0.987 (1.0 = every column intact); fit_2560 and below: ~0 (destroyed).
+  `PHOTOPRISM_JPEG_QUALITY=95` gives 4:4:4 (libvips switches subsampling off at q>=90) and 0.995, at 3.5-4x bytes.
+- Colour: a JPEG with an Adobe RGB profile keeps that profile and the same pixel values in every preview;
+  `PHOTOPRISM_THUMB_COLOR=srgb` changes nothing (source: `thumb.ParseColor` returns `preserve` whenever libvips
+  is used, and `ThumbLibrary` always resolves to libvips). Kodi ignores ICC profiles, so such photos look wrong in
+  Kodi; no server option fixes it.
+- Sizes and decode (runner, Pillow; relative only): 24 MP 3:2 photo fit_1920 140 KB / 11 ms, fit_4096 876 KB /
+  70-77 ms; texture (RGBA) 8.2 MB vs 42.7 MB.
+- `/api/v1/config` (also without login on the owner's server) has `thumbLimit` (`ThumbSizeLimit()`: the precached
+  size when uncached is off, else the on-demand limit) and `thumbs` (public sizes up to `MaxSize`, so it lists
+  fit_4096..7680 even when they are not delivered). `/api/v1/config/options` (admin) has `ThumbColor`,
+  `ThumbLibrary`, `ThumbSize`, `ThumbSizeUncached`, `ThumbUncached`, `JpegQuality`.
+
+### The owner's server [verified 2026-12-06, without login]
+`http://192.168.1.110:2342`: version 261029-963b58c50 (edition reported "plus"), installed with Proxmox
+Helper-Scripts (login page), `thumbLimit 1920`, `thumbs` fit_720..fit_7680. So today every slideshow picture is at
+most fit_1920. A logged-in measurement of real photos was not possible from the session (sign-in needs the owner).
+
+### Not verified
+- Anything on the real Beelink/LibreELEC box: the GUI limit value, whether `Settings.GetSettingValue` returns it,
+  decode time and memory with fit_4096, 60 Hz 8-bit vs 30 Hz behaviour, the TV receiving 3840x2160 pixel for pixel.
+  *Check picture quality (4K)* and the Kolibration grid test are the way to verify it.
+- The 8-bit output at 4K60 on Gemini Lake is the owner's statement (HDMI 2.0 bandwidth), not measured here.

@@ -84,9 +84,11 @@
           <control type="spinner" format="string"/>
         </setting>
         <setting id="full_size" type="string" label="30023">
-          <level>0</level><default>fit_1920</default>
+          <level>0</level><default>auto</default>
           <constraints><options>
-            <option>fit_1280</option><option>fit_1920</option><option>fit_2560</option><option>fit_3840</option><option>original</option>
+            <option label="30139">auto</option>
+            <option>fit_1280</option><option>fit_1920</option><option>fit_2560</option><option>fit_3840</option>
+            <option>fit_4096</option><option>original</option>
           </options></constraints>
           <control type="spinner" format="string"/>
         </setting>
@@ -145,6 +147,11 @@
         </setting>
         <setting id="slideshow_settings" type="action" label="30136">
           <level>0</level><data>RunPlugin(plugin://plugin.image.photoprism/?action=slideshow_settings)</data>
+          <constraints><allowempty>true</allowempty></constraints>
+          <control type="button" format="action"/>
+        </setting>
+        <setting id="check_display" type="action" label="30138">
+          <level>0</level><data>RunPlugin(plugin://plugin.image.photoprism/?action=check_display)</data>
           <constraints><allowempty>true</allowempty></constraints>
           <control type="button" format="action"/>
         </setting>
