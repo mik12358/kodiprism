@@ -1,0 +1,80 @@
+name: live-4k
+# What does a REAL PhotoPrism return for big picture sizes, per server configuration? (tests/live_4k.py)
+# Manual only; never blocks anything. Report: annotations 'live4k-<config>-NN' (gzip + base64).
+on:
+  push:
+    branches: ["probe/4k-*"]
+  workflow_dispatch:
+    inputs:
+      image:
+        description: "PhotoPrism image tag (the owner runs 261029)"
+        default: "261029"
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - config: default
+            env: ""
+            thumbs: false
+          - config: size3840
+            env: "-e PHOTOPRISM_THUMB_SIZE=3840"
+            thumbs: true
+          - config: size4096
+            env: "-e PHOTOPRISM_THUMB_SIZE=4096"
+            thumbs: true
+          - config: uncached
+            env: "-e PHOTOPRISM_THUMB_UNCACHED=true"
+            thumbs: false
+          - config: color-srgb
+            env: "-e PHOTOPRISM_THUMB_COLOR=srgb -e PHOTOPRISM_THUMB_SIZE=4096"
+            thumbs: true
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install requests pillow piexif
+      - name: Test pictures
+        run: |
+          sudo apt-get install -y -q icc-profiles-free > /dev/null || true
+          ICC=$(ls /usr/share/color/icc/*AdobeRGB* /usr/share/color/icc/*/*AdobeRGB* 2>/dev/null | head -1)
+          echo "profile: $ICC"
+          python3 tools/make_4k_photos.py /tmp/pp/originals "$ICC"
+      - name: Start PhotoPrism
+        run: |
+          IMG=photoprism/photoprism:${{ inputs.image || '261029' }}
+          docker pull -q "$IMG" || IMG=photoprism/photoprism:latest
+          echo "image: $IMG"
+          mkdir -p /tmp/pp/storage
+          docker run -d --name pp -p 2342:2342 ${{ matrix.env }} \
+            -e PHOTOPRISM_ADMIN_USER=admin -e PHOTOPRISM_ADMIN_PASSWORD=ci-test-password-1 \
+            -e PHOTOPRISM_SITE_URL=http://127.0.0.1:2342/ -e PHOTOPRISM_DEFAULT_LOCALE=en \
+            -e PHOTOPRISM_DISABLE_TENSORFLOW=true -e PHOTOPRISM_DISABLE_FACES=true -e PHOTOPRISM_DISABLE_CLASSIFICATION=true \
+            -v /tmp/pp/originals:/photoprism/originals -v /tmp/pp/storage:/photoprism/storage "$IMG"
+          for i in $(seq 1 90); do
+            if curl -sf http://127.0.0.1:2342/api/v1/status > /dev/null; then echo "ready after $i tries"; break; fi
+            sleep 3
+          done
+      - name: Index
+        run: |
+          docker exec pp photoprism index
+          if [ "${{ matrix.thumbs }}" = "true" ]; then docker exec pp photoprism thumbs; fi
+          sudo find /tmp/pp/storage/cache/thumbnails -type f | wc -l
+      - name: Probe
+        run: PP_URL=http://127.0.0.1:2342 PP_PASS=ci-test-password-1 PP_CONFIG=${{ matrix.config }} python3 tests/live_4k.py /tmp/live4k.json
+      - name: Publish report as annotations
+        if: always()
+        run: |
+          { cat /tmp/live4k.json 2>/dev/null || echo "(no report)"; echo; echo "== PhotoPrism log (tail)"; docker logs pp 2>&1 | tail -15; } > /tmp/annot.txt
+          python3 - <<'PY'
+          import base64, gzip
+          b = base64.b64encode(gzip.compress(open('/tmp/annot.txt', 'rb').read(), 9)).decode()
+          for n, c in enumerate([b[i:i + 3500] for i in range(0, len(b), 3500)][:20]):
+              print('::notice title=live4k-${{ matrix.config }}-%02d::%s' % (n, c))
+          PY

@@ -279,3 +279,11 @@ msgstr "Controlla le impostazioni dello slideshow"
 msgctxt "#30137"
 msgid "Support info (for bug reports)"
 msgstr "Informazioni per il supporto (per segnalare problemi)"
+
+msgctxt "#30138"
+msgid "Check picture quality (4K)"
+msgstr "Verifica qualità delle foto (4K)"
+
+msgctxt "#30139"
+msgid "auto (match Kodi's screen)"
+msgstr "auto (come lo schermo di Kodi)"

@@ -30,7 +30,8 @@ LANG = {"code": "en_gb"}                    # which strings.po getLocalizedStrin
 WIN = {}                                    # properties of the fake Home window
 ACTIVE = {"slideshow": False}               # what Window.IsActive(slideshow) returns
 # fake Kodi settings reachable through JSON-RPC; fail_* simulate JSON-RPC errors
-KODI_SETTINGS = {"slideshow.displayeffects": True, "slideshow.staytime": 5, "pictures.thumbsize": 192, "player.other": 1}
+KODI_SETTINGS = {"slideshow.displayeffects": True, "slideshow.staytime": 5, "pictures.thumbsize": 192, "player.other": 1,
+                 "videoscreen.limitguisize": 0}
 RPC = {"calls": [], "fail_get": False, "fail_set": False}
 def mod(n): m = types.ModuleType(n); sys.modules[n] = m; return m
 x = mod("xbmc"); x.LOGDEBUG, x.LOGINFO, x.LOGWARNING, x.LOGERROR = 0, 1, 2, 3
@@ -39,7 +40,8 @@ x.executebuiltin = lambda c: LOG["builtin"].append(c)
 x.ENGLISH_NAME = 0
 x.getSkinDir = lambda: "skin.estuary"
 x.getLanguage = lambda *a, **k: "Italian"
-x.getInfoLabel = lambda k: {"System.BuildVersion": "21.2 (test)", "System.OSVersionInfo": "LibreELEC (test)"}.get(k, "")
+SCREEN = {"System.ScreenMode": "1920x1080 @ 60.000000 Hz - Full screen", "System.ScreenWidth": "1920", "System.ScreenHeight": "1080"}
+x.getInfoLabel = lambda k: dict({"System.BuildVersion": "21.2 (test)", "System.OSVersionInfo": "LibreELEC (test)"}, **SCREEN).get(k, "")
 x.getCondVisibility = lambda c: ACTIVE["slideshow"] if "slideshow" in c else False
 
 

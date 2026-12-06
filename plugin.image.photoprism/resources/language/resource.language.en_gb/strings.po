@@ -279,3 +279,11 @@ msgstr ""
 msgctxt "#30137"
 msgid "Support info (for bug reports)"
 msgstr ""
+
+msgctxt "#30138"
+msgid "Check picture quality (4K)"
+msgstr ""
+
+msgctxt "#30139"
+msgid "auto (match Kodi's screen)"
+msgstr ""
