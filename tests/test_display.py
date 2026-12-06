@@ -214,3 +214,7 @@ def test_advice_is_pure():
     check(a(samples=[{"w": 4096, "h": 2730, "exp_w": 4096, "exp_h": 2731, "format": "jpeg", "icc": "sRGB IEC61966-2.1"}]) == ["ok"],
           "one pixel of rounding and an sRGB profile are fine")
     check(a(screen=(0, 0), gui=(1920, 1080), requested="fit_1920") == ["ok"], "screen unknown: no output-mode advice")
+    small = [{"w": 1800, "h": 1200, "exp_w": 4096, "exp_h": 2730, "format": "jpeg", "icc": None}]
+    adv = disp.advice({"screen": (3840, 2160), "gui": (3840, 2160), "requested": "fit_4096", "thumb_limit": 0, "samples": small})
+    check([lvl for lvl, _ in adv] == ["warn"] and "arrived as 1800x1200 instead of 4096x2730" in adv[0][1] and
+          "PHOTOPRISM_THUMB_SIZE=4096" in adv[0][1], "limit not reported, picture measured smaller -> warning with the fix")

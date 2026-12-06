@@ -286,8 +286,10 @@ def advice(f):
                              "exist for these photos. Fix: %s." % (PP_UNCACHED if req == "fit_3840" else PP_PRECACHE + "; or " + PP_UNCACHED)))
     elif small:
         s = small[0]
-        out.append(("warn", "Measured: %s arrived as %dx%d instead of %dx%d (reduced by PhotoPrism). Fix: %s; or %s."
-                            % (req, s["w"], s["h"], s["exp_w"], s["exp_h"], PP_PRECACHE, PP_UNCACHED)))
+        limited = any("(thumbLimit)" in o[1] for o in out)
+        out.append(("warn", "Measured: %s arrived as %dx%d instead of %dx%d (reduced by PhotoPrism). Fix: %s."
+                            % (req, s["w"], s["h"], s["exp_w"], s["exp_h"],
+                               "see the thumbLimit line above" if limited else PP_PRECACHE + "; or " + PP_UNCACHED)))
     bad = sorted(set(s.get("format") for s in samples) & {"heic", "avif", "webp", "unknown"})
     if bad:
         out.append(("error", "Received %s data, which Kodi 21 cannot show as a picture. Fix: %s (PhotoPrism then "

@@ -19,21 +19,26 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - config: default
+          # the official Docker image turns on-demand rendering ON (ThumbUncached=true, verified 2026-12-06);
+          # the owner's LXC install reports thumbLimit 1920, i.e. it is OFF: the "precached-*" rows mimic that
+          - config: docker-default
             env: ""
             thumbs: false
-          - config: size3840
-            env: "-e PHOTOPRISM_THUMB_SIZE=3840"
-            thumbs: true
-          - config: size4096
-            env: "-e PHOTOPRISM_THUMB_SIZE=4096"
-            thumbs: true
-          - config: uncached
-            env: "-e PHOTOPRISM_THUMB_UNCACHED=true"
+          - config: precached-default
+            env: "-e PHOTOPRISM_THUMB_UNCACHED=false"
             thumbs: false
-          - config: color-srgb
-            env: "-e PHOTOPRISM_THUMB_COLOR=srgb -e PHOTOPRISM_THUMB_SIZE=4096"
+          - config: precached-size3840
+            env: "-e PHOTOPRISM_THUMB_UNCACHED=false -e PHOTOPRISM_THUMB_SIZE=3840"
             thumbs: true
+          - config: precached-size4096
+            env: "-e PHOTOPRISM_THUMB_UNCACHED=false -e PHOTOPRISM_THUMB_SIZE=4096"
+            thumbs: true
+          - config: color-srgb
+            env: "-e PHOTOPRISM_THUMB_COLOR=srgb"
+            thumbs: false
+          - config: jpeg-q95
+            env: "-e PHOTOPRISM_JPEG_QUALITY=95"
+            thumbs: false
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
