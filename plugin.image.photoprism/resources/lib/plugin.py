@@ -338,7 +338,7 @@ class Plugin(object):
 
     def _display_line(self):
         sc = self.screen()
-        last = {}
+        last: dict = {}
         try:
             with open(os.path.join(PROFILE, "stats.json"), encoding="utf-8") as fh:
                 last = json.load(fh).get("last_picture") or {}
@@ -400,7 +400,9 @@ class Plugin(object):
         """Download the newest pictures at fit_1920 and at `size`; returns (samples for `size`, report lines)."""
         photos = [p for p in api.photos(count=count, q="type:image", order="newest")["items"] if p.get("Hash")][:count]
         sizes = ["fit_1920"] + ([size] if size != "fit_1920" else [])
-        samples, rows, totals = [], [], {}
+        samples: list = []
+        rows: list = []
+        totals: dict = {}
         for p in photos:
             ow, oh = int(p.get("Width") or 0), int(p.get("Height") or 0)
             rows.append("  %s (original %dx%d)" % (api.title(p), ow, oh))

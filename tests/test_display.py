@@ -102,7 +102,7 @@ def test_pick_and_serve():
     e = disp.expected_dims
     check([e("fit_4096", 6000, 4000), e("fit_3840", 6000, 3375), e("fit_1920", 4000, 3000), e("fit_4096", 3840, 2160),
            e("fit_1920", 3000, 4000), e("x", 1, 1)] ==
-          [(4096, 2730), (3840, 2160), (1600, 1200), (3840, 2160), (900, 1200), (0, 0)], "expected thumbnail sizes (never upscaled)")
+          [(4096, 2731), (3840, 2160), (1600, 1200), (3840, 2160), (900, 1200), (0, 0)], "expected thumbnail sizes (never upscaled)")
     check(disp.texture_mb(3840, 2160) == 31.6 and disp.texture_mb(1920, 1080) == 7.9, "texture memory RGBA")
 
 
@@ -140,15 +140,15 @@ def test_slideshow_measures_its_first_picture():
     rng = [r for size, r in HITS["fit"] if r]
     check(rng == ["bytes=0-131071"], "one small Range request for the first picture: %s" % HITS["fit"])
     st = json.load(open(os.path.join(PROFILE, "stats.json")))["last_picture"]
-    check(st["size"] == "fit_4096" and st["got"] == "1800x1200" and st["expected"] == "4096x2730" and st["http"] == 206,
+    check(st["size"] == "fit_4096" and st["got"] == "1800x1200" and st["expected"] == "4096x2731" and st["http"] == 206,
           "stats: asked fit_4096, PhotoPrism (thumbLimit 1920) sent fit_1920 = 1800x1200: %s" % st)
     check("reduced by PhotoPrism" in read_log(), "warning in the add-on log")
     PICS["limit"] = 7680; fresh(full_size="auto"); PICS["orig"]["h0"] = (6000, 4000)
     run("?action=photos&slideshow=1&order=newest&q=type%3Aimage")
     st = json.load(open(os.path.join(PROFILE, "stats.json")))["last_picture"]
-    check(st["got"] == "4096x2730" and "reduced" not in read_log(), "server allows it: the full size arrives, no warning %s" % st)
+    check(st["got"] == "4096x2731" and "reduced" not in read_log(), "server allows it: the full size arrives, no warning %s" % st)
     run("?action=support_info")
-    check("last picture 4096x2730 of fit_4096" in LOG["text"][-1][1] and "interface 3840x2160" in LOG["text"][-1][1],
+    check("last picture 4096x2731 of fit_4096" in LOG["text"][-1][1] and "interface 3840x2160" in LOG["text"][-1][1],
           "Support info shows the interface and the last measured picture")
 
 
@@ -168,7 +168,7 @@ def test_check_display_default_photoprism():
     t = LOG["text"][-1][1]
     check("Interface drawn at: 3840x2160" in t and "fit_4096 (smallest PhotoPrism size covering 3840x2160)" in t and
           "fit_4096 requests are answered with: fit_1920" in t, "report: interface, chosen size, predicted reduction")
-    check("fit_4096  1800x1200 JPEG" in t and "<- expected 4096x2730" in t, "measured pictures, with the expected size")
+    check("fit_4096  1800x1200 JPEG" in t and "<- expected 4096x2731" in t, "measured pictures, with the expected size")
     v = verdict(t)
     check("PHOTOPRISM_THUMB_SIZE=4096" in v and "PHOTOPRISM_THUMB_UNCACHED=true" in v and "[WARN]" in v and "[OK]" not in v,
           "fixes for PhotoPrism are spelled out")
@@ -214,7 +214,7 @@ def test_advice_is_pure():
     check(a(samples=[{"w": 4096, "h": 2730, "exp_w": 4096, "exp_h": 2731, "format": "jpeg", "icc": "sRGB IEC61966-2.1"}]) == ["ok"],
           "one pixel of rounding and an sRGB profile are fine")
     check(a(screen=(0, 0), gui=(1920, 1080), requested="fit_1920") == ["ok"], "screen unknown: no output-mode advice")
-    small = [{"w": 1800, "h": 1200, "exp_w": 4096, "exp_h": 2730, "format": "jpeg", "icc": None}]
+    small = [{"w": 1800, "h": 1200, "exp_w": 4096, "exp_h": 2731, "format": "jpeg", "icc": None}]
     adv = disp.advice({"screen": (3840, 2160), "gui": (3840, 2160), "requested": "fit_4096", "thumb_limit": 0, "samples": small})
-    check([lvl for lvl, _ in adv] == ["warn"] and "arrived as 1800x1200 instead of 4096x2730" in adv[0][1] and
+    check([lvl for lvl, _ in adv] == ["warn"] and "arrived as 1800x1200 instead of 4096x2731" in adv[0][1] and
           "PHOTOPRISM_THUMB_SIZE=4096" in adv[0][1], "limit not reported, picture measured smaller -> warning with the fix")

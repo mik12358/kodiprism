@@ -58,7 +58,7 @@ What KodiPrism shows in each case (checked against a real PhotoPrism):
 
 ## Settings
 - **Server:** URL (default `http://localhost:2342`). Login method is either an **app password / access token** (Bearer, recommended, see above) or **username + password** (POST `/api/v1/session`). Nothing secret is stored in the code. The session token is saved to `<profile>/session.json` (mode 0600). A new login happens automatically when the settings change or the token expires.
-- **Browsing:** items per page, **hide empty albums**, **disable pan and zoom during slideshows**, **sort order** (newest first, oldest first, name), **maximum images per slideshow** (default 2000), thumbnail size (`tile_224` to `fit_1280`), slideshow image size (up to `original` via `/api/v1/dl`), thumbnail prefetching (number of threads) and video format (`avc`, `hevc`, `vp9`, `av01`).
+- **Browsing:** items per page, **hide empty albums**, **disable pan and zoom during slideshows**, **sort order** (newest first, oldest first, name), **maximum images per slideshow** (default 2000), thumbnail size (`tile_224` to `fit_1280`), slideshow image size (**auto** by default, `fit_1280` to `fit_4096`, or `original` via `/api/v1/dl`; see *Pictures in 4K*), thumbnail prefetching (number of threads) and video format (`avc`, `hevc`, `vp9`, `av01`).
 - **Cache:** an on/off switch and a folder browser for any folder or disk. A `photoprism_cache/` folder is created there. If the folder doesn't exist or can't be written to, the add-on uses the add-on profile folder instead and shows a notification. You can also set the max size in MB (default 500), the lifetime in hours (default 24) and use a **Clear cache** button. Metadata (JSON) and thumbnails are stored on disk. Old entries are removed by TTL, then least-recently-used entries are removed until the cache is under the size limit.
 
 ## Usage
@@ -79,6 +79,40 @@ Albums, Folders, Moments, Calendar, All photos, **Recently added**, **On this da
 Starting a slideshow (main menu, album context menu or the *Slideshow* entry of a photo list) asks for the order: **newest first, oldest first or random**. The limit is 2000 images by default (setting). Random draws from the whole library or album, not only the newest photos. The ordered modes explicitly disable Kodi's own *Randomise* option so your choice is respected. On a picture, the context menu offers **Slideshow from here**.
 
 **Pan and zoom.** Kodi has no per-slideshow switch for its pan-and-zoom effect, only the global *Settings > Player > Pictures* option. With *Disable pan and zoom during slideshows* on (default), a small background service of this add-on turns that option off when a KodiPrism slideshow starts and puts the previous value back when the slideshow window closes (it also recovers if Kodi quit or crashed in between). If the option seems to have no effect, restart Kodi once after installing so the service starts, and use *Troubleshooting > Check slideshow settings* to see whether it is running.
+
+## Pictures in 4K
+A slideshow picture passes three links on its way to the TV, and the smallest one decides the sharpness:
+
+1. **Kodi** draws the slideshow into its interface, so a picture never reaches the TV sharper than the interface
+   (Kodi 21 source: the picture is drawn into the interface surface, which the display hardware then scales to the
+   output mode). Kodi needs *Settings > System > Display > Resolution* = `3840x2160p` and, on LibreELEC,
+   *Set GUI resolution limit* = *Unlimited* (Expert settings level, restart Kodi).
+2. **KodiPrism** asks PhotoPrism for the size in *Settings > Browsing > Slideshow / full image size*. The default
+   **auto** picks the smallest PhotoPrism size that covers Kodi's interface: `fit_1920` on a 1080p interface (as
+   before), `fit_4096` on a 4K one.
+3. **PhotoPrism** delivers at most its `thumbLimit`. With on-demand rendering off and the default
+   `PHOTOPRISM_THUMB_SIZE=1920`, every larger request is answered with `fit_1920`. Either set
+   `PHOTOPRISM_THUMB_SIZE=4096` and run `photoprism thumbs` once (pre-generates `fit_4096`), or set
+   `PHOTOPRISM_THUMB_UNCACHED=true` (renders sizes on first request, up to `PHOTOPRISM_THUMB_SIZE_UNCACHED`,
+   default 7680; the official Docker image already does this). Do **not** rely on `PHOTOPRISM_THUMB_SIZE=3840`:
+   PhotoPrism never pre-generates `fit_3840`, so with it `fit_3840` returns a placeholder icon and `fit_4096` is
+   cut down to `fit_2560` (measured on PhotoPrism 261029).
+
+*Settings > Troubleshooting > Check picture quality (4K)* reads all three links, downloads the newest photos at
+`fit_1920` and at the chosen size, measures their real pixel size, colour profile, size in KB and download time on
+your network, and lists the exact fix for every weak link. The size of the first picture of every slideshow is
+also measured (one small request) and shown in *Support info*.
+
+**Colour.** Kodi does not apply colour profiles. PhotoPrism keeps the original profile in its previews
+(`PHOTOPRISM_THUMB_COLOR=srgb` changes nothing on 261029, measured), so photos saved in Adobe RGB or Display P3 look
+duller in Kodi: export them as sRGB. With *original* KodiPrism sends the untouched file: no colour conversion, no
+size limit, and HEIC files cannot be shown by Kodi 21.
+
+**Cost on a small box** (measured with a 24 MP photo on the CI runner, not on the TV box): `fit_4096` is about
+6 times the bytes of `fit_1920` (876 KB vs 140 KB) and takes about 6-7 times as long to decode; once decoded it
+needs 43 MB of memory instead of 8 MB, and Kodi keeps two pictures (current and next). Kodi loads the next picture
+while the current one is shown, so with the default stay time this stays hidden. A 4K interface at 60 Hz on an
+Intel Gemini Lake box (e.g. Celeron N4100) is sent with 8-bit colour; at 30 Hz the menus move less smoothly.
 
 ## Troubleshooting
 **Server address.** Write it as Kodi must reach it, including the protocol and, unless it is the standard one

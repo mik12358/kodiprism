@@ -114,7 +114,7 @@ def expected_dims(name, orig_w, orig_h):
         return 0, 0
     bw, bh = ALL_FIT[name]
     scale = min(1.0, float(bw) / orig_w, float(bh) / orig_h)
-    return max(1, int(orig_w * scale)), max(1, int(orig_h * scale))
+    return max(1, int(round(orig_w * scale))), max(1, int(round(orig_h * scale)))  # 6000x4000 -> 4096x2731, as measured
 
 
 def texture_mb(w, h):
@@ -149,7 +149,7 @@ def is_srgb(name):
 
 
 def _jpeg(data):
-    info = {"format": "jpeg", "width": 0, "height": 0, "icc": None, "progressive": False}
+    info: dict = {"format": "jpeg", "width": 0, "height": 0, "icc": None, "progressive": False}
     icc = {}
     i, n = 2, len(data)
     while i + 4 <= n:
@@ -174,8 +174,9 @@ def _jpeg(data):
             if len(seg) >= 5:
                 info["height"], info["width"] = struct.unpack(">HH", seg[1:5])
                 info["progressive"] = marker in (0xC2, 0xC6, 0xCA, 0xCE)
-                info["components"] = seg[5] if len(seg) > 5 else 0
-                if len(seg) >= 6 + 3 * info["components"] and info["components"] == 3:
+                comps = seg[5] if len(seg) > 5 else 0
+                info["components"] = comps
+                if comps == 3 and len(seg) >= 15:
                     sampling = [seg[6 + 3 * c + 1] for c in range(3)]
                     info["chroma"] = {(0x22, 0x11, 0x11): "4:2:0", (0x21, 0x11, 0x11): "4:2:2",
                                       (0x11, 0x11, 0x11): "4:4:4"}.get(tuple(sampling), "other")
@@ -188,7 +189,7 @@ def _jpeg(data):
 
 
 def _png(data):
-    info = {"format": "png", "width": 0, "height": 0, "icc": None}
+    info: dict = {"format": "png", "width": 0, "height": 0, "icc": None}
     i = 8
     while i + 8 <= len(data):
         length, kind = struct.unpack(">I4s", data[i:i + 8])
@@ -225,8 +226,8 @@ def image_info(data):
     if head.startswith(b"<svg") or (head.startswith(b"<?xml") and b"<svg" in head):
         return {"format": "svg", "width": 0, "height": 0, "icc": None}
     if data[:6] in (b"GIF87a", b"GIF89a") and len(data) >= 10:
-        w, h = struct.unpack("<HH", data[6:10])
-        return {"format": "gif", "width": w, "height": h, "icc": None}
+        gw, gh = struct.unpack("<HH", data[6:10])
+        return {"format": "gif", "width": gw, "height": gh, "icc": None}
     if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
         return {"format": "webp", "width": 0, "height": 0, "icc": None}
     return {"format": "unknown", "width": 0, "height": 0, "icc": None}
@@ -297,8 +298,9 @@ def advice(f):
     profiles = sorted(set(s["icc"] for s in samples if s.get("icc") and not is_srgb(s["icc"])))
     if profiles:
         out.append(("warn", "Colour: pictures carry the profile %s. Kodi ignores colour profiles and shows the pixels "
-                            "as sRGB, so these colours will look wrong (usually duller). Convert such photos to sRGB, "
-                            "or have PhotoPrism create sRGB previews." % ", ".join("'%s'" % p for p in profiles)))
+                            "as sRGB, so these colours look wrong (usually duller). PhotoPrism keeps the original profile "
+                            "in its previews and PHOTOPRISM_THUMB_COLOR=srgb does not change that (measured on 261029). "
+                            "Fix: export such photos as sRGB." % ", ".join("'%s'" % p for p in profiles)))
     if f.get("effects"):
         out.append(("info", "Pan and zoom is on: pictures are enlarged and moved, so they are never shown pixel for "
                             "pixel. KodiPrism: Settings > Browsing > Disable pan and zoom during slideshows."))

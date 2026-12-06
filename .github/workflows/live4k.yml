@@ -2,8 +2,6 @@ name: live-4k
 # What does a REAL PhotoPrism return for big picture sizes, per server configuration? (tests/live_4k.py)
 # Manual only; never blocks anything. Report: annotations 'live4k-<config>-NN' (gzip + base64).
 on:
-  push:
-    branches: ["probe/4k-*"]
   workflow_dispatch:
     inputs:
       image:

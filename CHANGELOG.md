@@ -2,6 +2,30 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/). Versions follow `addon.xml`.
 
+## [1.4.0] - 2026-12-06
+### Added
+- **Slideshow / full image size: auto** (new default). KodiPrism asks PhotoPrism for the smallest size that covers
+  the size Kodi really draws at: the output mode (`System.ScreenWidth/Height`) reduced by LibreELEC's *Set GUI
+  resolution limit* (`videoscreen.limitguisize`), as Kodi 21 does. Falls back to 1920x1080 when Kodi reports
+  nothing. Also new: `fit_4096` as a fixed choice.
+- **Troubleshooting > Check picture quality (4K)**: Kodi output mode, interface size, GUI limit and pan/zoom;
+  PhotoPrism version, `thumbLimit` and (admin accounts) its picture options; then downloads the newest photos at
+  `fit_1920` and at the chosen size and shows their real pixel size, format, colour profile, KB and time on your
+  network, with the exact fix for each weak link (Kodi setting, KodiPrism setting, PhotoPrism variable).
+- The first picture of every slideshow is measured (one 128 KB Range request after the list is handed to Kodi):
+  *Support info* shows the interface and the last picture received, and the log warns when PhotoPrism sent less
+  than asked or a placeholder.
+- `resources/lib/display.py`: pure, tested functions for JPEG/PNG headers (size, ICC profile name, chroma
+  subsampling; SVG/HEIC/AVIF detection), Kodi's interface size and PhotoPrism's size rules.
+- `tests/live_4k.py` and the manual workflow *live-4k*: what a real PhotoPrism returns for each size under six
+  server configurations.
+### Changed for existing installs
+- If you never changed *Slideshow / full image size*, Kodi switches it to the new default **auto** (Kodi resets
+  settings stored as default when the default changes). On a 1080p interface auto means `fit_1920`, exactly as
+  before. On a 4K interface it asks for `fit_4096`: a PhotoPrism with default settings still answers `fit_1920`
+  (nothing changes until the server is configured, see README *Pictures in 4K*); a server that allows it sends
+  about 6 times the bytes per picture. A value you chose yourself is kept.
+
 ## [1.3.0] - 2026-11-27
 ### Added
 - **Kodi repository** `repository.kodiprism` (1.0.0): install it once from its zip, then KodiPrism installs and
