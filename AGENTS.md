@@ -11,7 +11,7 @@ Owner: Michele (`mspinolo`). Target setup: LibreELEC (Omega) 12.2.1 / Kodi 21 ag
 The first version was generated entirely by Claude Opus; the owner made the first commit by hand (the LICENSE).
 
 ## Current status (keep this section honest and up to date)
-- Version **1.4.0** (see `CHANGELOG.md`); repository add-on `repository.kodiprism` 1.0.0. License **GPL-3.0** (`LICENSE`, mirrored in `addon.xml`).
+- Version **1.5.0** (see `CHANGELOG.md`); repository add-on `repository.kodiprism` 1.0.0. License **GPL-3.0** (`LICENSE`, mirrored in `addon.xml`).
 - Verified in automation: unit/integration tests with mocked `xbmc*` modules against a fake PhotoPrism
   server (pytest: `tests/test_*.py`, shared code in `tests/support.py`, state reset in `tests/conftest.py`), offline static
   checks (`tests/test_static.py`), Hypothesis properties, pyflakes, mypy+Kodistubs.
@@ -38,7 +38,7 @@ docs/knowledge.md          API facts, Kodi patterns, design decisions, testing r
                            live.yml (real PhotoPrism in Docker; manual + weekly, never blocking; report in annotations)
                            live4k.yml (picture sizes per PhotoPrism configuration; manual)
 ```
-Code is small: `api.py` REST client (URL normalisation, error messages), `display.py` picture headers / Kodi interface size / PhotoPrism size rules (pure), `catalog.py` album search/sort/last-photo dates, `slideshow_fx.py` + `service.py` pan/zoom guard, `cache.py` TTL+LRU disk cache, `logger.py` logging with secret masking, `plugin.py` routing/UI.
+Code is small: `api.py` REST client (URL normalisation, error messages), `display.py` picture headers / Kodi interface size / PhotoPrism size rules (pure), `pattern.py` sharpness test picture (pure), `catalog.py` album search/sort/last-photo dates, `slideshow_fx.py` + `service.py` pan/zoom guard, `cache.py` TTL+LRU disk cache, `logger.py` logging with secret masking, `plugin.py` routing/UI.
 
 ## Commands
 ```
@@ -90,6 +90,6 @@ Live test: `PP_URL=http://host:2342 PP_PASS=... PP_APP=<app password> python3 te
 8. Optional: consider `<reuselanguageinvoker>` (careful: module-level `ADDON` settings would then go stale).
 9. Repository: confirm in real Kodi that install and automatic update from `repository.kodiprism` work; consider
    `<hashes>sha256</hashes>` with `.sha256` files next to the zips (left out until the exact format is verified).
-10. 4K: run *Check picture quality (4K)* on the real box after setting Kodi to 3840x2160 with no GUI limit and
-   PhotoPrism to `THUMB_SIZE=4096` + `photoprism thumbs` (or `THUMB_UNCACHED=true`); then the Kolibration grid.
-   Record in knowledge.md §19 what the box reports (GUI limit, timings, Kodi's "Time for loading" line).
+10. 4K: the owner reports it works (PhotoPrism dynamic previews on, Kodi at 3840x2160, 2026-12-07). Still to
+   record in knowledge.md §19: what *Check picture quality (4K)* and the sharpness test picture (1.5.0) show on the
+   real box, and Kodi's "Time for loading" line.

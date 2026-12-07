@@ -81,38 +81,89 @@ Starting a slideshow (main menu, album context menu or the *Slideshow* entry of 
 **Pan and zoom.** Kodi has no per-slideshow switch for its pan-and-zoom effect, only the global *Settings > Player > Pictures* option. With *Disable pan and zoom during slideshows* on (default), a small background service of this add-on turns that option off when a KodiPrism slideshow starts and puts the previous value back when the slideshow window closes (it also recovers if Kodi quit or crashed in between). If the option seems to have no effect, restart Kodi once after installing so the service starts, and use *Troubleshooting > Check slideshow settings* to see whether it is running.
 
 ## Pictures in 4K
-A slideshow picture passes three links on its way to the TV, and the smallest one decides the sharpness:
+A slideshow picture passes three links on its way to the TV: **PhotoPrism → KodiPrism → Kodi → TV**. The weakest
+link decides the sharpness, so all three must be set up. The steps below were verified on the owner's setup
+(PhotoPrism 261029 on Proxmox, LibreELEC 12.2.1 / Kodi 21 on an Intel N4100 box, 4K Samsung TV).
 
-1. **Kodi** draws the slideshow into its interface, so a picture never reaches the TV sharper than the interface
-   (Kodi 21 source: the picture is drawn into the interface surface, which the display hardware then scales to the
-   output mode). Kodi needs *Settings > System > Display > Resolution* = `3840x2160p` and, on LibreELEC,
-   *Set GUI resolution limit* = *Unlimited* (Expert settings level, restart Kodi).
-2. **KodiPrism** asks PhotoPrism for the size in *Settings > Browsing > Slideshow / full image size*. The default
-   **auto** picks the smallest PhotoPrism size that covers Kodi's interface: `fit_1920` on a 1080p interface (as
-   before), `fit_4096` on a 4K one.
-3. **PhotoPrism** delivers at most its `thumbLimit`. With on-demand rendering off and the default
-   `PHOTOPRISM_THUMB_SIZE=1920`, every larger request is answered with `fit_1920`. Either set
-   `PHOTOPRISM_THUMB_SIZE=4096` and run `photoprism thumbs` once (pre-generates `fit_4096`), or set
-   `PHOTOPRISM_THUMB_UNCACHED=true` (renders sizes on first request, up to `PHOTOPRISM_THUMB_SIZE_UNCACHED`,
-   default 7680; the official Docker image already does this). Do **not** rely on `PHOTOPRISM_THUMB_SIZE=3840`:
-   PhotoPrism never pre-generates `fit_3840`, so with it `fit_3840` returns a placeholder icon and `fit_4096` is
-   cut down to `fit_2560` (measured on PhotoPrism 261029).
+### 1. PhotoPrism: let it deliver pictures larger than 1920 pixels
+By default PhotoPrism keeps previews up to 1920 px and answers every larger request with that size. Enable
+**dynamic previews**:
 
-*Settings > Troubleshooting > Check picture quality (4K)* reads all three links, downloads the newest photos at
-`fit_1920` and at the chosen size, measures their real pixel size, colour profile, size in KB and download time on
-your network, and lists the exact fix for every weak link. The size of the first picture of every slideshow is
-also measured (one small request) and shown in *Support info*.
+- **In the web interface (recommended):** log in as admin, *Settings > Advanced*, switch on **Dynamic Previews**
+  and leave *Dynamic Size Limit* at 7680. It applies at once (if not, restart PhotoPrism).
+  The interface writes `options.yml`, which PhotoPrism reads **after** the environment, so a value saved there
+  wins over an environment variable.
+- **Or in the configuration:** `PHOTOPRISM_THUMB_UNCACHED=true` (and `PHOTOPRISM_THUMB_SIZE_UNCACHED` at least 4096;
+  the default 7680 is fine). Docker: in the `environment:` of `docker-compose.yml`, then
+  `docker compose up -d`. Proxmox Helper-Scripts LXC: in `/opt/photoprism/config/.env`, then
+  `systemctl restart photoprism`. The official Docker image already has it on.
 
-**Colour.** Kodi does not apply colour profiles. PhotoPrism keeps the original profile in its previews
+Each picture is then rendered the first time it is asked for (0.25-1 s measured for 12-18 MP photos) and kept, so
+the next time it comes back in ~30 ms. Kodi loads the next slide while the current one is shown, which hides this.
+
+Alternative: `PHOTOPRISM_THUMB_SIZE=4096`, then run `photoprism thumbs` once to pre-render `fit_4096` for the whole
+library (several GB: about 6 times the space of `fit_1920`). Do **not** use `PHOTOPRISM_THUMB_SIZE=3840`: PhotoPrism
+never pre-renders `fit_3840`, so with it `fit_3840` returns a placeholder icon and `fit_4096` is cut down to
+`fit_2560` (measured on 261029).
+
+### 2. Kodi: draw the interface in 4K
+Kodi draws slideshow pictures into its interface, so a picture never reaches the TV sharper than the interface.
+- *Settings > System > Display > **Resolution*** → `3840x2160p`. At 60 Hz an Intel Gemini Lake box (Celeron N4100)
+  sends 8-bit colour; at 30 Hz menus move less smoothly.
+- On LibreELEC also check *Settings > System > Display > **Set GUI resolution limit*** (settings level *Expert*):
+  it must be **Unlimited**. Any other value draws the interface at 1080p or 720p and lets the TV enlarge it.
+  Restart Kodi after changing it.
+- Leave the screen calibration (overscan) untouched.
+
+### 3. KodiPrism
+- *Settings > Browsing > **Slideshow / full image size*** → **auto** (the default since 1.4.0). It asks for the
+  smallest PhotoPrism size that covers Kodi's interface: `fit_1920` on a 1080p interface, `fit_4096` on a 4K one.
+  Smaller pictures are never enlarged on the server.
+- Keep *Disable pan and zoom during slideshows* on: pan and zoom enlarge and move pictures, so they are never shown
+  pixel for pixel.
+
+### 4. Check that it works
+1. *Settings > Troubleshooting > **Check picture quality (4K)***. It shows:
+   - what Kodi draws at (it must say *Interface drawn at: 3840x2160*);
+   - the size KodiPrism asks for (`fit_4096`);
+   - PhotoPrism's `thumbLimit` (7680 with dynamic previews);
+   - for the newest photos, the real pixel size, KB and time of what arrives.
+
+   Any weak link gets a `[WARN]` line with the exact fix. The size of the first picture of every slideshow is also
+   measured and shown in *Support info*.
+2. *Settings > Troubleshooting > **Show sharpness test picture (4K)***: a 3840x2160 picture made by KodiPrism and
+   shown by Kodi pixel for pixel (no pan/zoom), with instructions first:
+   - **Top row (1 PX) shows fine lines:** Kodi and the TV are 4K.
+   - **Top row flat grey or moiré, bottom row (2 PX) sharp:** the interface is at 1080p. Fix step 2.
+   - **White frame on the outermost pixels missing on a side:** the TV crops the picture. Set the TV's picture
+     size to *fit to screen* / *just scan*.
+   - **Halos or coloured fringes along the lines:** the TV sharpens. Turn sharpness and enhancements off for that
+     input.
+3. End to end: put a 3840x2160 one-pixel grid (e.g. from the Kolibration pattern set) in a PhotoPrism album and
+   start a slideshow of it. With the steps above it arrives at 3840x2160. PhotoPrism re-encodes it as JPEG: with
+   `PHOTOPRISM_JPEG_QUALITY` 90 or more previews keep full colour resolution (4:4:4) and one-pixel lines stay
+   sharp; below 90, coloured one-pixel detail bleeds a little.
+
+The test picture checks Kodi and the TV; *Check picture quality* checks PhotoPrism and the network. Together they
+cover the whole chain.
+
+### Colour
+Kodi does not apply colour profiles. PhotoPrism keeps the original profile in its previews
 (`PHOTOPRISM_THUMB_COLOR=srgb` changes nothing on 261029, measured), so photos saved in Adobe RGB or Display P3 look
-duller in Kodi: export them as sRGB. The check samples 200 random photos and tells you how many of yours are affected. With *original* KodiPrism sends the untouched file: no colour conversion, no
-size limit, and HEIC files cannot be shown by Kodi 21.
+duller in Kodi, and photos with grey profiles show a different tone. Export or scan them as sRGB. The check samples
+200 random photos and tells you how many of yours are affected. Converting in Kodi is not possible on LibreELEC
+12.2: its Python imaging library has no colour management (LittleCMS). With *original* KodiPrism sends the
+untouched file: no colour conversion, no size limit, and HEIC files cannot be shown by Kodi 21.
 
-**Cost on a small box** (measured with a 24 MP photo on the CI runner, not on the TV box): `fit_4096` is about
-6 times the bytes of `fit_1920` (876 KB vs 140 KB) and takes about 6-7 times as long to decode; once decoded it
-needs 43 MB of memory instead of 8 MB, and Kodi keeps two pictures (current and next). Kodi loads the next picture
-while the current one is shown, so with the default stay time this stays hidden. A 4K interface at 60 Hz on an
-Intel Gemini Lake box (e.g. Celeron N4100) is sent with 8-bit colour; at 30 Hz the menus move less smoothly.
+### Cost on a small box
+Measured with 24 MP test photos on the CI runner, not on the TV box:
+- **Bytes:** `fit_4096` is about 6 times `fit_1920` (on the owner's library at JPEG quality 90: 2.4-3.7 MB instead
+  of 0.3-0.5 MB).
+- **Decoding:** about 6-7 times as long.
+- **Memory:** 43 MB per decoded picture instead of 8 MB, and Kodi keeps two (current and next).
+
+With the default stay time this stays hidden. Kodi's own decode time on your box: enable debug logging in Kodi and
+look for `Time for loading N images` in `kodi.log` after a slideshow.
 
 ## Troubleshooting
 **Server address.** Write it as Kodi must reach it, including the protocol and, unless it is the standard one

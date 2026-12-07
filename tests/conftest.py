@@ -33,6 +33,9 @@ def clean_state():
     for k in s.LOG: s.LOG[k].clear()
     for d in ("cache", "photoprism_cache"):   # the default cache lives in the profile folder
         shutil.rmtree(os.path.join(s.PROFILE, d), ignore_errors=True)
+    for f in os.listdir(s.PROFILE):   # the sharpness test picture (any version)
+        if f.startswith("sharpness_"):
+            os.remove(os.path.join(s.PROFILE, f))
     for f in ("session.json", "fx_restore.json", "debug.log", "debug.log.1", "stats.json"):
         try: os.remove(os.path.join(s.PROFILE, f))
         except OSError: pass

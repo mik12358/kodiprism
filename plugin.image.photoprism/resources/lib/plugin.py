@@ -15,7 +15,7 @@ import xbmcgui
 import xbmcplugin
 import xbmcvfs
 
-from resources.lib import catalog, display, slideshow_fx
+from resources.lib import catalog, display, pattern, slideshow_fx
 from resources.lib.api import PhotoPrism, ApiError, AuthError, ForbiddenError, normalize_base_url
 from resources.lib.cache import DiskCache, resolve_dir
 from resources.lib.logger import AddonLog
@@ -44,7 +44,9 @@ STR = {"albums": 30100, "folders": 30101, "moments": 30102, "calendar": 30103, "
        "slideshow_here": 30116, "shuffle": 30117, "kb_albums": 30118, "kb_photos": 30119, "no_albums_found": 30120,
        "no_albums": 30121, "no_items": 30122, "reading_dates": 30123, "slideshow_order": 30124, "random": 30125,
        "cache_cleared": 30126, "log_cleared": 30127, "cache_unwritable": 30128, "unexpected": 30129,
-       "first_run": 30130, "open_settings": 30131, "later": 30132, "newest": 30066, "oldest": 30067}
+       "first_run": 30130, "open_settings": 30131, "later": 30132, "newest": 30066, "oldest": 30067,
+       "pattern_title": 30140, "pattern_1": 30141, "pattern_2": 30142, "pattern_3": 30143, "pattern_4": 30144,
+       "pattern_5": 30145, "pattern_6": 30146, "pattern_failed": 30148}
 
 
 def L(key):
@@ -400,6 +402,38 @@ class Plugin(object):
                   "sharp and evenly spaced. Kodi's own timing: enable debug logging in Kodi and look for",
                   "'Time for loading N images' in kodi.log after the slideshow."]
         xbmcgui.Dialog().textviewer("KodiPrism - picture quality", "\n".join(lines))
+
+    def pattern_path(self):
+        """The sharpness test picture in the profile folder, created on first use (about 50 KB)."""
+        path = os.path.join(PROFILE, pattern.file_name())
+        if not os.path.exists(path):
+            os.makedirs(PROFILE, exist_ok=True)
+            tmp = path + ".tmp"
+            with open(tmp, "wb") as fh:
+                fh.write(pattern.build())
+            os.replace(tmp, path)
+            for old in os.listdir(PROFILE):  # pictures of older versions
+                if old.startswith("sharpness_") and old != pattern.file_name():
+                    try:
+                        os.remove(os.path.join(PROFILE, old))
+                    except OSError:
+                        pass
+        return path
+
+    def show_pattern(self):
+        """Troubleshooting > Show sharpness test picture: instructions, then Kodi shows the 3840x2160 picture 1:1."""
+        try:
+            path = self.pattern_path()
+        except OSError as e:
+            self.log.error("Cannot write the test picture: %s" % e)
+            notify(L("pattern_failed"))
+            return
+        sc = self.screen()
+        self.log.info("Sharpness test picture: %s, interface %dx%d (output %s)" % (
+            path, sc["gui"][0], sc["gui"][1], sc["mode"] or "unknown"))
+        xbmcgui.Dialog().textviewer(L("pattern_title"), "\n\n".join(
+            L(k) for k in ("pattern_1", "pattern_2", "pattern_3", "pattern_4", "pattern_5", "pattern_6")))
+        xbmc.executebuiltin("ShowPicture(%s)" % path)
 
     def _colour_survey(self, api, count=200):
         """Colour profile of a random sample of photos: the first 64 KB of each fit_720 preview (always pre-generated)."""
@@ -824,7 +858,7 @@ class Plugin(object):
         routes = {None: self.root, "albums": self.albums, "photos": self.photos,
                   "search": self.search, "search_albums": self.search_albums, "play": self.play,
                   "slideshow": self.slideshow, "slideshow_settings": self.slideshow_settings, "support_info": self.support_info,
-                  "check_display": self.check_display,
+                  "check_display": self.check_display, "show_pattern": self.show_pattern,
                   "clear_cache": self.clear_cache, "test_connection": self.test_connection,
                   "show_log": self.show_log, "clear_log": self.clear_log}
         fn = routes.get(action)

@@ -2,6 +2,20 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/). Versions follow `addon.xml`.
 
+## [1.5.0] - 2026-12-07
+### Added
+- **Troubleshooting > Show sharpness test picture (4K)**: a 3840x2160 grey picture drawn by KodiPrism (pure Python,
+  about 50 KB, created once in the profile folder) and shown with Kodi's `ShowPicture`, which displays a single
+  picture without pan/zoom and scales it exactly to the screen.
+  - **Top row:** one-pixel lines and checkerboard. Sharp only if Kodi's interface and the TV are 4K.
+  - **Bottom row:** the same at two pixels. Still visible at 1080p, so it is the reference.
+  - **Edges:** a white frame on the outermost pixels plus 1 % and 3 % frames, to spot overscan.
+
+  Instructions in English and Italian are shown before the picture.
+### Changed
+- README: *Pictures in 4K* rewritten as a step-by-step guide (PhotoPrism dynamic previews in the web interface or the
+  configuration, Kodi resolution and GUI limit, KodiPrism settings, how to verify each link).
+
 ## [1.4.1] - 2026-12-07
 ### Added
 - *Check picture quality (4K)* also samples the colour profiles of 200 random photos (first 64 KB of each `fit_720`
