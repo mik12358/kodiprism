@@ -218,3 +218,27 @@ def test_advice_is_pure():
     adv = disp.advice({"screen": (3840, 2160), "gui": (3840, 2160), "requested": "fit_4096", "thumb_limit": 0, "samples": small})
     check([lvl for lvl, _ in adv] == ["warn"] and "arrived as 1800x1200 instead of 4096x2731" in adv[0][1] and
           "PHOTOPRISM_THUMB_SIZE=4096" in adv[0][1], "limit not reported, picture measured smaller -> warning with the fix")
+
+
+def test_colour_survey():
+    """The check samples the library's colour profiles from the fit_720 previews (64 KB each)."""
+    fresh(full_size="auto"); PICS["icc"].update(h0="Adobe RGB (1998)", h2="sRGB IEC61966-2.1", h3="Display P3")
+    run("?action=check_display")
+    t = LOG["text"][-1][1]
+    check("COLOUR PROFILES (random sample of 4 photos" in t and "Adobe RGB (1998)" in t and "none (shown as sRGB)" in t,
+          "survey listed: %s" % t.split("COLOUR PROFILES")[1][:300])
+    v = verdict(t)
+    check("2 of 4 sampled photos (50%) carry another profile:" in v and "'Adobe RGB (1998)' x1" in v and
+          "'Display P3' x1" in v and "sRGB IEC61966" not in v, "verdict counts only non-sRGB profiles")
+    check([r for s, r in HITS["fit"] if s == "fit_720"] == ["bytes=0-65535"] * 4, "one 64 KB Range request per sampled photo")
+    PICS["icc"].clear(); fresh(full_size="auto"); run("?action=check_display")
+    check("Colour:" not in verdict(LOG["text"][-1][1]), "no profiles -> no colour warning")
+
+
+def test_advice_colour_from_survey():
+    adv = disp.advice({"screen": (3840, 2160), "gui": (3840, 2160), "requested": "fit_4096", "thumb_limit": 7680,
+                       "samples": [], "survey": {None: 39, "sRGB IEC61966-2.1": 217, "Adobe RGB (1998)": 25,
+                                                 "Display P3": 2, "Gray Gamma 1.8": 1}})
+    col = [t for lvl, t in adv if t.startswith("Colour")]
+    check(len(col) == 1 and "28 of 284 sampled photos (10%)" in col[0] and col[0].index("Adobe") < col[0].index("Display"),
+          "share and profiles, most frequent first: %s" % col)

@@ -2,6 +2,12 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/). Versions follow `addon.xml`.
 
+## [1.4.1] - 2026-12-07
+### Added
+- *Check picture quality (4K)* also samples the colour profiles of 200 random photos (first 64 KB of each `fit_720`
+  preview, 4 parallel requests) and says how many carry a profile other than sRGB, which Kodi would show wrongly.
+  Measured on the owner's library: about 1 photo in 10 (Adobe RGB scans, iPhone Display P3, grey profiles).
+
 ## [1.4.0] - 2026-12-06
 ### Added
 - **Slideshow / full image size: auto** (new default). KodiPrism asks PhotoPrism for the smallest size that covers
