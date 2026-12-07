@@ -155,6 +155,11 @@
           <constraints><allowempty>true</allowempty></constraints>
           <control type="button" format="action"/>
         </setting>
+        <setting id="show_pattern" type="action" label="30147">
+          <level>0</level><data>RunPlugin(plugin://plugin.image.photoprism/?action=show_pattern)</data>
+          <constraints><allowempty>true</allowempty></constraints>
+          <control type="button" format="action"/>
+        </setting>
         <setting id="support_info" type="action" label="30137">
           <level>0</level><data>RunPlugin(plugin://plugin.image.photoprism/?action=support_info)</data>
           <constraints><allowempty>true</allowempty></constraints>

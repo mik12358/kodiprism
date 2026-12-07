@@ -311,3 +311,15 @@ Six configurations of the official image, pictures from `tools/make_4k_photos.py
   decode time and memory with fit_4096, 60 Hz 8-bit vs 30 Hz behaviour, the TV receiving 3840x2160 pixel for pixel.
   *Check picture quality (4K)* and the Kolibration grid test are the way to verify it.
 - The 8-bit output at 4K60 on Gemini Lake is the owner's statement (HDMI 2.0 bandwidth), not measured here.
+
+### Sharpness test picture (1.5.0)
+- `ShowPicture(path)` [verified in Kodi 21 source]: `GUI_MSG_SHOW_PICTURE` -> `Reset(); Add(item);
+  RunSlideShow(..., startSlideShow=false)` -> `PlayPicture()`, `m_bSlideShow` stays false, so `GetDisplayEffect`
+  returns `EFFECT_NO_TIMEOUT`: no pan/zoom and no black-bar compensation, i.e. a 3840x2160 picture is scaled by
+  exactly screen/picture (1:1 on a 3840x2160 interface, 0.5 on 1920x1080).
+- `resources/lib/pattern.py` draws it into a bytearray and writes an 8-bit grey PNG with zlib (no Pillow: LibreELEC's
+  Pillow is fine for this but not needed). 0.05 s and 46 KB on the CI machine; the file name carries a version so a
+  changed drawing replaces the cached file.
+- Tests decode it with Pillow and check every zone's pixels; a 2x2 box reduction (what a GPU's linear filter does at
+  exactly half size) makes the 1 px zones flat grey (contrast < 2) and leaves the 2 px zones at full contrast.
+  [verified in tests, not yet on the owner's TV]

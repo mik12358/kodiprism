@@ -287,3 +287,39 @@ msgstr ""
 msgctxt "#30139"
 msgid "auto (match Kodi's screen)"
 msgstr ""
+
+msgctxt "#30140"
+msgid "KodiPrism - sharpness test picture"
+msgstr ""
+
+msgctxt "#30141"
+msgid "A 3840x2160 test picture follows. Kodi shows it pixel for pixel, without pan and zoom. Look at it close to the TV, then press Back to close it."
+msgstr ""
+
+msgctxt "#30142"
+msgid "4K: the top row (1 PX) shows fine, distinct lines and a fine checkerboard."
+msgstr ""
+
+msgctxt "#30143"
+msgid "Interface at 1080p: the top row looks flat grey or shows moire, only the bottom row (2 PX) shows lines. Fix in Kodi: Settings > System > Display > Resolution 3840x2160p, and Set GUI resolution limit = Unlimited (Expert level, then restart Kodi)."
+msgstr ""
+
+msgctxt "#30144"
+msgid "Edges: the thin white frame on the outermost pixels must be visible on all four sides. If it is cut off, the TV crops the picture (overscan): set the TV's picture size to its 'fit to screen' / 'just scan' mode. The grey frames show 1% and 3% for reference."
+msgstr ""
+
+msgctxt "#30145"
+msgid "Sharp lines in one direction only, or bright halos and coloured fringes along the lines, mean the TV is still scaling or sharpening: turn sharpness and picture enhancements off for this input."
+msgstr ""
+
+msgctxt "#30146"
+msgid "This tests Kodi and the TV. Whether PhotoPrism delivers 4K pictures is measured by 'Check picture quality (4K)'."
+msgstr ""
+
+msgctxt "#30147"
+msgid "Show sharpness test picture (4K)"
+msgstr ""
+
+msgctxt "#30148"
+msgid "Cannot create the test picture - see the add-on log"
+msgstr ""
