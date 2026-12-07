@@ -296,6 +296,16 @@ Six configurations of the official image, pictures from `tools/make_4k_photos.py
   configuration, so ~2 MB per photo here, roughly 15-20 GB for the whole library. `THUMB_UNCACHED=true` renders
   only what is viewed (then keeps it).
 
+- **After the owner turned on Dynamic Previews** (PhotoPrism UI, Settings > Advanced; 2026-12-07, applied without
+  restart): `thumbLimit 7680`, `ThumbUncached true`. fit_4096 now returns the real size (5184x3456 -> 4096x2731,
+  smaller originals at their own size), 2.4-3.7 MB at q90; first request 0.25-1.0 s (rendering on the server),
+  then 24-36 ms from its cache. The UI writes `options.yml`, which PhotoPrism loads after the environment, so on the
+  Helper-Scripts install (`/opt/photoprism/config/.env`, `EnvironmentFile` of `photoprism.service`) an env variable
+  can be overridden by the UI: change picture options in the UI.
+- **No colour conversion in Kodi possible on LibreELEC 12.2.1:** on the owner's box
+  `PIL.features.check('littlecms2')` is False (Pillow without LittleCMS; libjpeg-turbo 8.0 present). An on-the-fly
+  ICC conversion in KodiPrism (local proxy + ImageCms) was evaluated and dropped for this reason.
+
 ### Not verified
 - Anything on the real Beelink/LibreELEC box: the GUI limit value, whether `Settings.GetSettingValue` returns it,
   decode time and memory with fit_4096, 60 Hz 8-bit vs 30 Hz behaviour, the TV receiving 3840x2160 pixel for pixel.
