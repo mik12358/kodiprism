@@ -252,7 +252,8 @@ def advice(f):
 
     Keys of f: screen (w, h), hz, gui (w, h), limit (int or None), effects (bool or None: pan/zoom will be
     active during KodiPrism slideshows), setting (full_size value), requested (size name or 'original'),
-    thumb_limit (int, 0 = unknown), samples [{"w", "h", "exp_w", "exp_h", "format", "icc"}] for the requested size.
+    thumb_limit (int, 0 = unknown), samples [{"w", "h", "exp_w", "exp_h", "format", "icc"}] for the requested size,
+    survey {profile name or None: count} of a random sample of the library (optional).
     levels: 'ok', 'info', 'warn', 'error'.
     """
     out = []
@@ -295,12 +296,23 @@ def advice(f):
     if bad:
         out.append(("error", "Received %s data, which Kodi 21 cannot show as a picture. Fix: %s (PhotoPrism then "
                              "sends JPEG)." % ("/".join(bad), ADDON_AUTO)))
-    profiles = sorted(set(s["icc"] for s in samples if s.get("icc") and not is_srgb(s["icc"])))
-    if profiles:
-        out.append(("warn", "Colour: pictures carry the profile %s. Kodi ignores colour profiles and shows the pixels "
-                            "as sRGB, so these colours look wrong (usually duller). PhotoPrism keeps the original profile "
-                            "in its previews and PHOTOPRISM_THUMB_COLOR=srgb does not change that (measured on 261029). "
-                            "Fix: export such photos as sRGB." % ", ".join("'%s'" % p for p in profiles)))
+    survey = f.get("survey") or {}          # {profile name or None: count} over a random sample of the library
+    counts: dict = {}
+    for name, n in survey.items():
+        if name and not is_srgb(name):
+            counts[name] = counts.get(name, 0) + n
+    for smp in samples:
+        if smp.get("icc") and not is_srgb(smp["icc"]) and smp["icc"] not in counts:
+            counts[smp["icc"]] = 0
+    if counts:
+        total = sum(survey.values())
+        share = (" %d of %d sampled photos (%d%%) carry another profile:" % (
+            sum(counts.values()), total, round(100.0 * sum(counts.values()) / total))) if total and sum(counts.values()) else ""
+        names = ", ".join("'%s'%s" % (n, " x%d" % c if c else "") for n, c in sorted(counts.items(), key=lambda x: -x[1]))
+        out.append(("warn", "Colour: Kodi ignores colour profiles and shows every picture as sRGB.%s %s. These look "
+                            "wrong in Kodi (wide-gamut ones duller, grey ones with a different tone). PhotoPrism keeps the "
+                            "original profile in its previews and PHOTOPRISM_THUMB_COLOR=srgb does not change that "
+                            "(measured on 261029). Fix: export or scan such photos as sRGB." % (share, names)))
     if f.get("effects"):
         out.append(("info", "Pan and zoom is on: pictures are enlarged and moved, so they are never shown pixel for "
                             "pixel. KodiPrism: Settings > Browsing > Disable pan and zoom during slideshows."))

@@ -384,9 +384,14 @@ class Plugin(object):
             lines.append("  Options: not readable with this account (admin only) - fine, the measurement below decides")
         samples, rows = self._measure(api, size)
         lines += ["", "MEASURED (newest photos, downloaded now)"] + (rows or ["  no photos found"])
+        survey, secs = self._colour_survey(api)
+        n = sum(survey.values())
+        lines += ["", "COLOUR PROFILES (random sample of %d photos, read from their previews in %.1f s)" % (n, secs)]
+        lines += ["  %-34s %4d  (%d%%)" % (name or "none (shown as sRGB)", c, round(100.0 * c / n))
+                  for name, c in sorted(survey.items(), key=lambda x: -x[1])] or ["  no photos found"]
         facts = {"screen": sc["screen"] if sc["known"] else (0, 0), "hz": sc["hz"], "gui": (gw, gh), "limit": sc["limit"],
                  "effects": effects, "setting": self.full_size, "requested": size, "thumb_limit": api.thumb_limit,
-                 "samples": samples}
+                 "samples": samples, "survey": survey}
         lines += ["", "VERDICT"]
         for level, text in display.advice(facts):
             lines.append("  [%s] %s" % (level.upper(), text))
@@ -395,6 +400,34 @@ class Plugin(object):
                   "sharp and evenly spaced. Kodi's own timing: enable debug logging in Kodi and look for",
                   "'Time for loading N images' in kodi.log after the slideshow."]
         xbmcgui.Dialog().textviewer("KodiPrism - picture quality", "\n".join(lines))
+
+    def _colour_survey(self, api, count=200):
+        """Colour profile of a random sample of photos: the first 64 KB of each fit_720 preview (always pre-generated)."""
+        t0 = time.time()
+        photos = [p for p in api.photos(count=count, q="type:image", order="random")["items"] if p.get("Hash")][:count]
+        jobs = list(photos)
+        survey: dict = {}
+        lock = threading.Lock()
+
+        def worker():
+            while True:
+                with lock:
+                    if not jobs:
+                        return
+                    p = jobs.pop()
+                res = api.fetch_sample(api.thumb_url(p["Hash"], "fit_720"), head=65536)
+                info = display.image_info(res["data"])
+                if info and info.get("format") in ("jpeg", "png"):
+                    with lock:
+                        survey[info.get("icc")] = survey.get(info.get("icc"), 0) + 1
+
+        threads = [threading.Thread(target=worker) for _ in range(4)]
+        for t in threads:
+            t.daemon = True
+            t.start()
+        for t in threads:
+            t.join(60)
+        return survey, time.time() - t0
 
     def _measure(self, api, size, count=3):
         """Download the newest pictures at fit_1920 and at `size`; returns (samples for `size`, report lines)."""

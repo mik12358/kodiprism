@@ -276,10 +276,25 @@ Six configurations of the official image, pictures from `tools/make_4k_photos.py
   fit_4096..7680 even when they are not delivered). `/api/v1/config/options` (admin) has `ThumbColor`,
   `ThumbLibrary`, `ThumbSize`, `ThumbSizeUncached`, `ThumbUncached`, `JpegQuality`.
 
-### The owner's server [verified 2026-12-06, without login]
-`http://192.168.1.110:2342`: version 261029-963b58c50 (edition reported "plus"), installed with Proxmox
-Helper-Scripts (login page), `thumbLimit 1920`, `thumbs` fit_720..fit_7680. So today every slideshow picture is at
-most fit_1920. A logged-in measurement of real photos was not possible from the session (sign-in needs the owner).
+### The owner's server [verified 2026-12-07, logged in through the desktop app's browser, read-only]
+`http://192.168.1.110:2342`, Proxmox Helper-Scripts install, version 261029-963b58c50 (edition reported "plus"),
+8590 photos and 27 videos.
+- Options: `ThumbSize 1920`, `ThumbUncached false`, `ThumbSizeUncached 7680`, `JpegQuality 90`, `ThumbColor auto`,
+  `ThumbLibrary auto`; `thumbLimit 1920`.
+- Measured: fit_1920, fit_2560, fit_3840 and fit_4096 of the newest photos (iPhone 4032x3024) all return the same
+  1600x1200 JPEG (fit_1920). So today every slideshow picture is at most fit_1920, as predicted.
+- `JpegQuality 90` means previews are 4:4:4 (libvips turns chroma subsampling off at q>=90): good for the 1-pixel
+  grid test. fit_1920 averages 324 KB (10 random photos), 4-9 ms each from the Mac over the LAN.
+- Colour profiles of the previews (fit_720 headers): newest 156 photos: 129 sRGB, 11 none, 16 Display P3 (all
+  Apple iPhone X); 300 random photos: 224 sRGB, 39 none, 25 Adobe RGB (1998) (mostly CanoScan 8800F scans),
+  4 Apple Wide Color Sharing Profile, 3 Apple Poppy Output Profile, 2 Display P3, 2 Dot Gain 20%, 1 Gray Gamma 1.8:
+  about 12 % would be shown wrongly by Kodi. Led to the colour survey of 1.4.1.
+- File types (5608 public images): 5228 JPEG only, 304 JPEG+JXL, about 73 JPEG+HEIC (the JPEG is primary, so
+  KodiPrism always gets JPEG previews). The file JSON field `ColorProfile` was empty for all of them, so the profile
+  has to be read from the image itself.
+- Disk estimate for `THUMB_SIZE=4096` (not measured): fit_4096 is ~6x the bytes of fit_1920 in every live-4k
+  configuration, so ~2 MB per photo here, roughly 15-20 GB for the whole library. `THUMB_UNCACHED=true` renders
+  only what is viewed (then keeps it).
 
 ### Not verified
 - Anything on the real Beelink/LibreELEC box: the GUI limit value, whether `Settings.GetSettingValue` returns it,

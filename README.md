@@ -105,7 +105,7 @@ also measured (one small request) and shown in *Support info*.
 
 **Colour.** Kodi does not apply colour profiles. PhotoPrism keeps the original profile in its previews
 (`PHOTOPRISM_THUMB_COLOR=srgb` changes nothing on 261029, measured), so photos saved in Adobe RGB or Display P3 look
-duller in Kodi: export them as sRGB. With *original* KodiPrism sends the untouched file: no colour conversion, no
+duller in Kodi: export them as sRGB. The check samples 200 random photos and tells you how many of yours are affected. With *original* KodiPrism sends the untouched file: no colour conversion, no
 size limit, and HEIC files cannot be shown by Kodi 21.
 
 **Cost on a small box** (measured with a 24 MP photo on the CI runner, not on the TV box): `fit_4096` is about
