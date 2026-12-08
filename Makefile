@@ -26,6 +26,7 @@ repo: build
 
 assets:
 	$(PY) tools/render_assets.py
+	$(PY) tools/render_support.py
 
 check: test test-zip lint repo
 

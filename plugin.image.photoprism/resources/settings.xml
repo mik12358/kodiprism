@@ -172,5 +172,14 @@
         </setting>
       </group>
     </category>
+    <category id="about" label="30150">
+      <group id="1">
+        <setting id="support" type="action" label="30149">
+          <level>0</level><data>RunPlugin(plugin://plugin.image.photoprism/?action=support)</data>
+          <constraints><allowempty>true</allowempty></constraints>
+          <control type="button" format="action"/>
+        </setting>
+      </group>
+    </category>
   </section>
 </settings>
