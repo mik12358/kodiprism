@@ -48,7 +48,8 @@ STR = {"albums": 30100, "folders": 30101, "moments": 30102, "calendar": 30103, "
        "cache_cleared": 30126, "log_cleared": 30127, "cache_unwritable": 30128, "unexpected": 30129,
        "first_run": 30130, "open_settings": 30131, "later": 30132, "newest": 30066, "oldest": 30067,
        "pattern_title": 30140, "pattern_1": 30141, "pattern_2": 30142, "pattern_3": 30143, "pattern_4": 30144,
-       "pattern_5": 30145, "pattern_6": 30146, "pattern_failed": 30148}
+       "pattern_5": 30145, "pattern_6": 30146, "pattern_failed": 30148,
+       "pattern_now": 30151, "pattern_dci": 30152, "pattern_moire": 30153}
 
 
 def L(key):
@@ -358,7 +359,9 @@ class Plugin(object):
         gw, gh = sc["gui"]
         lines = ["KodiPrism - picture quality check (what reaches the TV, link by link)", "", "KODI"]
         lines.append("  Output mode: %s" % (sc["mode"] or "unknown (System.ScreenMode empty)"))
-        lines.append("  Interface drawn at: %dx%d%s" % (gw, gh, "" if sc["known"] else " (assumed: Kodi did not report it)"))
+        lines.append("  Interface drawn at: %dx%d%s" % (gw, gh, "" if sc["known"] or sc["rendered"] else " (assumed: Kodi did not report it)"))
+        if sc["rendered"] and sc["rendered"] != sc["expected"]:
+            lines.append("  Interface the current settings give: %dx%d (takes effect after a restart of Kodi)" % sc["expected"])
         lines.append("  Set GUI resolution limit: %s" % (
             display.LIMIT_NAMES.get(sc["limit"], sc["limit"]) if sc["limit"] is not None else "not available on this system"))
         fx_on = slideshow_fx.get_value(xbmc.executeJSONRPC)
@@ -394,6 +397,7 @@ class Plugin(object):
         lines += ["  %-34s %4d  (%d%%)" % (name or "none (shown as sRGB)", c, round(100.0 * c / n))
                   for name, c in sorted(survey.items(), key=lambda x: -x[1])] or ["  no photos found"]
         facts = {"screen": sc["screen"] if sc["known"] else (0, 0), "hz": sc["hz"], "gui": (gw, gh), "limit": sc["limit"],
+                 "expected": sc["expected"],
                  "effects": effects, "setting": self.full_size, "requested": size, "thumb_limit": api.thumb_limit,
                  "samples": samples, "survey": survey}
         lines += ["", "VERDICT"]
@@ -439,8 +443,12 @@ class Plugin(object):
         sc = self.screen()
         self.log.info("Sharpness test picture: %s, interface %dx%d (output %s)" % (
             path, sc["gui"][0], sc["gui"][1], sc["mode"] or "unknown"))
+        now = L("pattern_now") % (sc["gui"][0], sc["gui"][1], sc["mode"] or "?")
+        if sc["screen"][0] > 3840:
+            now += " " + L("pattern_dci")
         xbmcgui.Dialog().textviewer(L("pattern_title"), "\n\n".join(
-            L(k) for k in ("pattern_1", "pattern_2", "pattern_3", "pattern_4", "pattern_5", "pattern_6")))
+            [now] + [L(k) for k in ("pattern_1", "pattern_2", "pattern_3", "pattern_moire", "pattern_4", "pattern_5",
+                                    "pattern_6")]))
         xbmc.executebuiltin("ShowPicture(%s)" % path)
 
     def _colour_survey(self, api, count=200):
@@ -719,8 +727,17 @@ class Plugin(object):
                 sw, sh = mw, mh
             limit = slideshow_fx.get_setting(xbmc.executeJSONRPC, "videoscreen.limitguisize")
             limit = limit if isinstance(limit, int) and not isinstance(limit, bool) else None
-            self._screen = {"mode": mode, "screen": (sw, sh), "hz": hz, "limit": limit,
-                            "gui": display.gui_size(sw, sh, hz, limit or 0), "known": sw > 0 and sh > 0}
+            expected = display.gui_size(sw, sh, hz, limit or 0)
+            # xbmcgui.getScreenWidth/Height = CGraphicContext::GetWidth/Height = the size Kodi really renders its
+            # interface at (fixed at start-up: a changed GUI limit only applies after a restart)
+            try:
+                rendered = (int(xbmcgui.getScreenWidth()), int(xbmcgui.getScreenHeight()))
+            except (AttributeError, TypeError, ValueError, RuntimeError):
+                rendered = (0, 0)
+            self._screen = {"mode": mode, "screen": (sw, sh), "hz": hz, "limit": limit, "expected": expected,
+                            "rendered": rendered if rendered[0] > 0 and rendered[1] > 0 else None,
+                            "gui": rendered if rendered[0] > 0 and rendered[1] > 0 else expected,
+                            "known": sw > 0 and sh > 0}
         return self._screen
 
     def picture_size(self):

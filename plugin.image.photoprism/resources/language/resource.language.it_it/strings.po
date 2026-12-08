@@ -301,8 +301,8 @@ msgid "4K: the top row (1 PX) shows fine, distinct lines and a fine checkerboard
 msgstr "4K: la riga in alto (1 PX) mostra linee sottili e distinte e una scacchiera fine."
 
 msgctxt "#30143"
-msgid "Interface at 1080p: the top row looks flat grey or shows moire, only the bottom row (2 PX) shows lines. Fix in Kodi: Settings > System > Display > Resolution 3840x2160p, and Set GUI resolution limit = Unlimited (Expert level, then restart Kodi)."
-msgstr "Interfaccia a 1080p: la riga in alto appare grigia uniforme o con moiré, solo la riga in basso (2 PX) mostra le linee. Correzione in Kodi: Impostazioni > Sistema > Schermo > Risoluzione 3840x2160p e 'Set GUI resolution limit' = Unlimited (livello Esperto, poi riavvia Kodi)."
+msgid "Interface at 1080p: the top row looks flat grey, only the bottom row (2 PX) shows lines. Fix in Kodi: Settings > System > Display > Resolution 3840x2160p, and Set GUI resolution limit = Unlimited (Expert level), then restart Kodi: the limit only changes when Kodi starts."
+msgstr "Interfaccia a 1080p: la riga in alto appare grigia uniforme, solo la riga in basso (2 PX) mostra le linee. Correzione in Kodi: Impostazioni > Sistema > Schermo > Risoluzione 3840x2160p e 'Set GUI resolution limit' = Unlimited (livello Esperto), poi riavvia Kodi: il limite cambia solo all'avvio di Kodi."
 
 msgctxt "#30144"
 msgid "Edges: the thin white frame on the outermost pixels must be visible on all four sides. If it is cut off, the TV crops the picture (overscan): set the TV's picture size to its 'fit to screen' / 'just scan' mode. The grey frames show 1% and 3% for reference."
@@ -331,3 +331,15 @@ msgstr "Sostieni KodiPrism - offrimi un caffè (codice QR)"
 msgctxt "#30150"
 msgid "About"
 msgstr "Informazioni"
+
+msgctxt "#30151"
+msgid "Right now Kodi draws its interface at %dx%d (output %s)."
+msgstr "In questo momento Kodi disegna l'interfaccia a %dx%d (uscita %s)."
+
+msgctxt "#30152"
+msgid "That output is wider than a 16:9 TV panel (3840x2160): the TV rescales it and the 1 PX row can never be sharp. Choose 3840x2160p."
+msgstr "Questa uscita è più larga di un pannello TV 16:9 (3840x2160): il TV la riscala e la riga da 1 PX non può essere nitida. Scegli 3840x2160p."
+
+msgctxt "#30153"
+msgid "Moire in the bottom row (2 PX) means the picture is scaled by an odd factor: an interface at 720p (GUI limit '720', or '1080 / 720 (>30Hz)' at more than 30 Hz), a 4096x2160 output, or a TV that enlarges the picture (check the white frame)."
+msgstr "Il moiré nella riga in basso (2 PX) indica che l'immagine è scalata di un fattore non intero: interfaccia a 720p (limite '720', oppure '1080 / 720 (>30Hz)' sopra i 30 Hz), uscita 4096x2160, oppure un TV che ingrandisce l'immagine (controlla la cornice bianca)."

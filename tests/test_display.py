@@ -108,10 +108,12 @@ def test_pick_and_serve():
 
 # ---------- the add-on ----------
 
-def k4(limit=0, hz="60.000000"):
+def k4(limit=0, hz="60.000000", restarted=True):
     SCREEN.update({"System.ScreenMode": "3840x2160 @ %s Hz - Full screen" % hz, "System.ScreenWidth": "3840",
                    "System.ScreenHeight": "2160"})
     KODI_SETTINGS["videoscreen.limitguisize"] = limit
+    if restarted:   # Kodi renders what the settings give
+        SCREEN["_gui"] = disp.gui_size(3840, 2160, float(hz), limit)
 
 
 def image_urls():
@@ -129,7 +131,7 @@ def test_auto_size_follows_the_interface():
     check(all(u.endswith("/fit_2560") for u in image_urls()), "a fixed size is kept")
     k4(); SETTINGS.pop("full_size"); fresh(); run("?action=photos")
     check(all(u.endswith("/fit_4096") for u in image_urls()), "no value stored -> the default is auto")
-    SCREEN.update({"System.ScreenMode": "", "System.ScreenWidth": "", "System.ScreenHeight": ""}); KODI_SETTINGS.pop("videoscreen.limitguisize")
+    SCREEN.update({"System.ScreenMode": "", "System.ScreenWidth": "", "System.ScreenHeight": ""}); KODI_SETTINGS.pop("videoscreen.limitguisize"); SCREEN.pop("_gui", None)
     fresh(full_size="auto"); run("?action=photos")
     check(all(u.endswith("/fit_1920") for u in image_urls()), "Kodi reports nothing, setting unreadable -> 1080p assumed")
 
@@ -200,6 +202,7 @@ def test_check_display_problems():
     fresh(full_size="fit_1920"); run("?action=check_display")
     check("fit_1920 is smaller than the 3840x2160 interface" in verdict(LOG["text"][-1][1]), "fixed size below a 4K interface")
     SCREEN.update({"System.ScreenMode": "1920x1080 @ 60.000000 Hz", "System.ScreenWidth": "1920", "System.ScreenHeight": "1080"})
+    SCREEN.pop("_gui", None)
     fresh(full_size="original"); run("?action=check_display")
     v = verdict(LOG["text"][-1][1])
     check("Kodi outputs 1920x1080" in v and "Settings > System > Display > Resolution -> 3840x2160p" in v and
@@ -242,3 +245,31 @@ def test_advice_colour_from_survey():
     col = [t for lvl, t in adv if t.startswith("Colour")]
     check(len(col) == 1 and "28 of 284 sampled photos (10%)" in col[0] and col[0].index("Adobe") < col[0].index("Display"),
           "share and profiles, most frequent first: %s" % col)
+
+
+def test_dci_output_and_restart_hints():
+    """1.5.2: a 4096x2160 output is flagged; a GUI limit changed without restarting Kodi is detected."""
+    SCREEN.update({"System.ScreenMode": "4096x2160 @ 60.000000 Hz", "System.ScreenWidth": "4096", "System.ScreenHeight": "2160"})
+    SCREEN["_gui"] = (4096, 2160); KODI_SETTINGS["videoscreen.limitguisize"] = 0
+    fresh(full_size="auto"); PICS.update(limit=7680); run("?action=check_display")
+    v = verdict(LOG["text"][-1][1])
+    check("cinema (DCI) format" in v and "Resolution -> 3840x2160p" in v, "4096x2160 output -> warning: %s" % v[:300])
+    # setting says Unlimited, but Kodi still renders 1280x720 (it was 720 at start-up)
+    k4(limit=0, restarted=False); SCREEN["_gui"] = (1280, 720)
+    fresh(full_size="auto"); run("?action=check_display")
+    t = LOG["text"][-1][1]; v = verdict(t)
+    check("Interface drawn at: 1280x720" in t and "current settings give: 3840x2160" in t, "report shows both sizes")
+    check("Fix: restart Kodi" in v and "Set GUI resolution limit -> Unlimited" not in v, "restart, not a setting change: %s" % v[:400])
+    fresh(full_size="auto"); run("?action=photos")
+    check(all(u.endswith("/fit_1280") for u in image_urls()), "auto follows what Kodi really renders (fit_1280 at 720p)")
+
+
+def test_pattern_instructions_say_what_kodi_draws():
+    SCREEN.update({"System.ScreenMode": "4096x2160 @ 60.000000 Hz", "System.ScreenWidth": "4096", "System.ScreenHeight": "2160"})
+    SCREEN["_gui"] = (4096, 2160)
+    fresh(); run("?action=show_pattern")
+    text = LOG["text"][-1][1]
+    check(text.startswith("Right now Kodi draws its interface at 4096x2160") and "wider than a 16:9 TV panel" in text
+          and "Moire in the bottom row" in text, "instructions: current size, DCI warning, moire hint")
+    k4(); fresh(); run("?action=show_pattern")
+    check("wider than a 16:9" not in LOG["text"][-1][1] and "3840x2160 (output 3840x2160" in LOG["text"][-1][1], "no DCI note at 3840")
