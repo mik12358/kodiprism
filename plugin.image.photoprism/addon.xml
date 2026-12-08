@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.image.photoprism" name="KodiPrism" version="1.5.0" provider-name="kodi-photoprism">
+<addon id="plugin.image.photoprism" name="KodiPrism" version="1.5.1" provider-name="kodi-photoprism">
   <requires>
     <import addon="xbmc.python" version="3.0.1"/>
     <import addon="script.module.requests" version="2.22.0"/>
@@ -9,9 +9,11 @@
   </extension>
   <extension point="xbmc.service" library="service.py"/>
   <extension point="xbmc.addon.metadata">
-    <summary lang="en_GB">Kodi add-on for PhotoPrism: browse albums, photos and videos</summary>
-    <description lang="en_GB">Kodi add-on for PhotoPrism. Browse the albums, timeline, photos and videos of your own PhotoPrism server, search albums, search with PhotoPrism query syntax, run slideshows (newest, oldest or random first) and play videos, with on-disk caching. Not affiliated with or endorsed by PhotoPrism.</description>
-    <news>1.5.0: sharpness test picture (Troubleshooting) to check that Kodi and the TV show pictures in 4K. 1.4: slideshow pictures sized to Kodi's screen and a picture quality check. See CHANGELOG.md.</news>
+    <summary lang="en_GB">Your PhotoPrism library on the big screen: albums, slideshows in 4K, videos</summary>
+    <summary lang="it_IT">La tua libreria PhotoPrism sul grande schermo: album, slideshow in 4K, video</summary>
+    <description lang="en_GB">Bring your own PhotoPrism photo library to the TV. Browse albums, folders, moments, the calendar, favorites and videos, rediscover "On this day" and random photos, search with PhotoPrism queries, and run slideshows sized to your screen, up to 4K, with built-in checks that every link from server to TV is really delivering full resolution. Fast thanks to an on-disk cache; logs in with a revocable app password. English and Italian. Enjoying KodiPrism? Support it: https://buymeacoffee.com/mich12358 (Settings &gt; About shows a QR code). Not affiliated with or endorsed by PhotoPrism.</description>
+    <description lang="it_IT">Porta sul TV la tua libreria di foto PhotoPrism. Sfoglia album, cartelle, momenti, calendario, preferiti e video, riscopri "In questo giorno" e le foto casuali, cerca con le query di PhotoPrism e avvia slideshow alla risoluzione del tuo schermo, fino al 4K, con controlli integrati che verificano che ogni anello dal server al TV dia davvero la piena risoluzione. Veloce grazie alla cache su disco; accesso con una password per app revocabile. Italiano e inglese. Ti piace KodiPrism? Sostienilo: https://buymeacoffee.com/mich12358 (Impostazioni &gt; Informazioni mostra un codice QR). Non affiliato né approvato da PhotoPrism.</description>
+    <news>1.5.1: "Support KodiPrism" in Settings &gt; About (QR code for Buy me a coffee). 1.5.0: sharpness test picture to check 4K. See CHANGELOG.md.</news>
     <platform>all</platform>
     <license>GPL-3.0-only</license>
     <website>https://github.com/mspinolo/kodiprism</website>

@@ -323,3 +323,11 @@ msgstr "Mostra immagine di prova della nitidezza (4K)"
 msgctxt "#30148"
 msgid "Cannot create the test picture - see the add-on log"
 msgstr "Impossibile creare l'immagine di prova - vedi il log dell'add-on"
+
+msgctxt "#30149"
+msgid "Support KodiPrism - buy me a coffee (QR code)"
+msgstr "Sostieni KodiPrism - offrimi un caffè (codice QR)"
+
+msgctxt "#30150"
+msgid "About"
+msgstr "Informazioni"

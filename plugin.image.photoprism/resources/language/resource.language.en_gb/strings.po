@@ -323,3 +323,11 @@ msgstr ""
 msgctxt "#30148"
 msgid "Cannot create the test picture - see the add-on log"
 msgstr ""
+
+msgctxt "#30149"
+msgid "Support KodiPrism - buy me a coffee (QR code)"
+msgstr ""
+
+msgctxt "#30150"
+msgid "About"
+msgstr ""

@@ -2,6 +2,15 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/). Versions follow `addon.xml`.
 
+## [1.5.1] - 2026-12-08
+### Added
+- **Settings > About > Support KodiPrism**: shows a picture with a QR code of the project's Buy me a coffee page
+  (`resources/media/support.png`, rendered by `tools/render_support.py`, part of `make assets`); the link is also in
+  the add-on description (English and Italian) and GitHub shows a *Sponsor* button (`.github/FUNDING.yml`).
+### Changed
+- Add-on summary and description rewritten (and translated to Italian).
+- README rewritten: shorter, feature overview first, status section removed.
+
 ## [1.5.0] - 2026-12-07
 ### Added
 - **Troubleshooting > Show sharpness test picture (4K)**: a 3840x2160 grey picture drawn by KodiPrism (pure Python,

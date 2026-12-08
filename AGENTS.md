@@ -11,7 +11,7 @@ Owner: Michele (`mspinolo`). Target setup: LibreELEC (Omega) 12.2.1 / Kodi 21 ag
 The first version was generated entirely by Claude Opus; the owner made the first commit by hand (the LICENSE).
 
 ## Current status (keep this section honest and up to date)
-- Version **1.5.0** (see `CHANGELOG.md`); repository add-on `repository.kodiprism` 1.0.0. License **GPL-3.0** (`LICENSE`, mirrored in `addon.xml`).
+- Version **1.5.1** (see `CHANGELOG.md`); repository add-on `repository.kodiprism` 1.0.0. License **GPL-3.0** (`LICENSE`, mirrored in `addon.xml`).
 - Verified in automation: unit/integration tests with mocked `xbmc*` modules against a fake PhotoPrism
   server (pytest: `tests/test_*.py`, shared code in `tests/support.py`, state reset in `tests/conftest.py`), offline static
   checks (`tests/test_static.py`), Hypothesis properties, pyflakes, mypy+Kodistubs.
@@ -48,7 +48,7 @@ make coverage    # same tests under coverage.py, fails below the threshold in th
 make lint        # pyflakes + mypy (needs: pip install pyflakes mypy Kodistubs)
 make build       # dist/plugin.image.photoprism-<version>.zip and dist/repository.kodiprism-<version>.zip
 make repo        # dist/repo: what the `repo` branch serves (addons.xml, md5, zips, artwork)
-make assets      # re-render icon.png/fanart.jpg from assets/*.svg (needs cairosvg, pillow)
+make assets      # re-render icon.png/fanart.jpg from assets/*.svg and media/support.png (needs cairosvg, pillow, segno)
 make check       # test, test-zip, lint, repo
 ```
 Live test: `PP_URL=http://host:2342 PP_PASS=... PP_APP=<app password> python3 tests/test_live.py`
@@ -64,7 +64,7 @@ Live test: `PP_URL=http://host:2342 PP_PASS=... PP_APP=<app password> python3 te
 - Tests: pytest functions that start from the clean state of `tests/conftest.py`; put shared fakes/helpers in
   `tests/support.py`. A new test must pass alone (`pytest tests/x.py::test_y`) and in a shuffled run.
 - Log only through `self.log` (`AddonLog`), never `xbmc.log` directly; register any new secret with `add_secret()`. Tests prove that no secret reaches `debug.log` or `kodi.log`; keep it that way.
-- Generated binaries (`icon.png`, `fanart.jpg`) are committed because the add-on must run from source;
+- Generated binaries (`icon.png`, `fanart.jpg`, `media/support.png`) are committed because the add-on must run from source;
   change the SVG and run `make assets` rather than editing them by hand.
 - Work on a branch and open a PR. Release: Actions > Release > Run workflow on `main` (cloud agent sessions cannot push
   tags, see knowledge.md §15) or push a tag `vX.Y.Z` matching `addon.xml`; either way the Kodi repository is rebuilt.

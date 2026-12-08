@@ -34,6 +34,8 @@ LISTING_MAX_AGE = 600  # seconds: photo/album listings are re-read after 10 min 
 # Actions that build no directory. When picked from a list (a real handle) the list is closed as "failed",
 # which makes Kodi stay where it is (no spinner, no error); via RunPlugin the handle is -1 and nothing is done.
 ACTION_ONLY = ("slideshow", "clear_cache")
+SUPPORT_URL = "https://buymeacoffee.com/mich12358"
+SUPPORT_PICTURE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "media", "support.png"))
 PROBE_BYTES = 131072  # enough for the header of a PhotoPrism preview (metadata stripped)
 
 
@@ -419,6 +421,12 @@ class Plugin(object):
                     except OSError:
                         pass
         return path
+
+    def support(self):
+        """Settings > About > Support KodiPrism: a picture with a QR code of the Buy me a coffee page (a TV cannot
+        open links, a phone can scan the code)."""
+        self.log.info("Support picture shown (%s)" % SUPPORT_URL)
+        xbmc.executebuiltin("ShowPicture(%s)" % SUPPORT_PICTURE)
 
     def show_pattern(self):
         """Troubleshooting > Show sharpness test picture: instructions, then Kodi shows the 3840x2160 picture 1:1."""
@@ -859,6 +867,7 @@ class Plugin(object):
                   "search": self.search, "search_albums": self.search_albums, "play": self.play,
                   "slideshow": self.slideshow, "slideshow_settings": self.slideshow_settings, "support_info": self.support_info,
                   "check_display": self.check_display, "show_pattern": self.show_pattern,
+                  "support": self.support,
                   "clear_cache": self.clear_cache, "test_connection": self.test_connection,
                   "show_log": self.show_log, "clear_log": self.clear_log}
         fn = routes.get(action)
