@@ -312,6 +312,18 @@ Six configurations of the official image, pictures from `tools/make_4k_photos.py
   *Check picture quality (4K)* and the Kolibration grid test are the way to verify it.
 - The 8-bit output at 4K60 on Gemini Lake is the owner's statement (HDMI 2.0 bandwidth), not measured here.
 
+### PhotoPrism cannot be set to give sRGB previews [verified 2026-12-08]
+- Real servers (workflow live-4k on branch probe/4k-colour, run 48008787436): a JPEG with an Adobe RGB profile keeps
+  that profile and the same pixel values (181, 60, 41) in fit_1920 and fit_4096 with: defaults (261029);
+  `THUMB_COLOR=srgb` + `THUMB_LIBRARY=imaging` (261029: the library is reported as `vips`); `THUMB_COLOR=srgb` on
+  `latest` (= 261029); `THUMB_COLOR=srgb` + `THUMB_LIBRARY=imaging` on `preview` 261207-a26ad065b.
+- Source (261029 and develop 9a67476 of 2026-12-07): `thumb.ParseColor` returns `preserve` for libvips, the library
+  is always libvips (`ThumbLibrary()`, `thumb.init`), and `thumb.Vips` only embeds a profile
+  (`vipsSetIccProfileForInteropIndex`, Adobe RGB for EXIF interop index R03) without converting pixels. The only
+  `TransformICCProfile("srgb")` is in `OpenInputSource`, used for the AI label inputs, not for thumbnails; the
+  sRGB conversion in `thumb.Open`/`OpenJpeg` is reachable only with a non-vips library, which no longer exists.
+  The PhotoPrism docs say the same: THUMB_LIBRARY has no effect since April 2026; libvips preserves ICC profiles.
+
 ### Sharpness test picture (1.5.0)
 - `ShowPicture(path)` [verified in Kodi 21 source]: `GUI_MSG_SHOW_PICTURE` -> `Reset(); Add(item);
   RunSlideShow(..., startSlideShow=false)` -> `PlayPicture()`, `m_bSlideShow` stays false, so `GetDisplayEffect`
