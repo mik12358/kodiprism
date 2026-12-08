@@ -20,6 +20,11 @@ a slideshow run, in full 4K if your TV can show it.
 
 Kodi 21 "Omega" (tested on LibreELEC 12.2), PhotoPrism CE or Plus. Add-on id `plugin.image.photoprism`.
 
+> ☕ **KodiPrism is free, open source and built in my spare time.** If it brings your photos to the TV, a coffee
+> keeps it maintained and growing: new features, fixes for new Kodi and PhotoPrism releases.
+>
+> [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-ffdd00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/mich12358)
+
 ## Install
 **From the KodiPrism repository** (recommended: Kodi then updates it by itself):
 1. Download `repository.kodiprism-<version>.zip` from the [latest release](https://github.com/mspinolo/kodiprism/releases/latest).
@@ -104,6 +109,8 @@ by Kodi 21).
 **Cost.** A 4K picture is about 6 times the bytes of a 1080p one (2.5-4 MB) and takes 43 MB of memory once
 decoded; small boxes handle it, as Kodi decodes the next picture while showing the current one.
 
+*Enjoying your photos in 4K? [Buy me a coffee](https://buymeacoffee.com/mich12358) ☕*
+
 ## Troubleshooting
 Start with *Settings > Server > Test connection*: it checks address, server, login and library and names the
 failing step (it uses the saved settings: press OK first).
@@ -125,10 +132,18 @@ For a bug report, turn on *Enable debug logging*, reproduce the problem, then us
 *Support info*: passwords, app passwords and tokens are masked, so both can be shared. The add-on appears in
 reverse-proxy logs as `KodiPrism/<version>`.
 
-## Support the project
-KodiPrism is free and open source. If it brings your photos to life on the TV, you can
-[buy me a coffee](https://buymeacoffee.com/mich12358). On the TV: *Settings > About > Support KodiPrism*
-shows a QR code to scan with your phone. Thank you!
+## ☕ Support the project
+KodiPrism is free and open source, and every release is tested against a real PhotoPrism and a real Kodi box.
+If you enjoy your photos on the big screen, please consider supporting it: it is what pays for the time spent on
+new features, on keeping up with new Kodi and PhotoPrism versions, and on answering issues.
+
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-ffdd00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/mich12358)
+
+- **From your computer or phone:** [buymeacoffee.com/mich12358](https://buymeacoffee.com/mich12358)
+- **From the TV:** *KodiPrism settings > About > Support KodiPrism* shows a QR code to scan with your phone.
+- **For free:** star the repository on GitHub and tell other PhotoPrism users about it.
+
+Thank you!
 
 ## Development
 - `make test` (pytest, with fake Kodi modules and a fake PhotoPrism), `make lint`, `make build`, `make check`
