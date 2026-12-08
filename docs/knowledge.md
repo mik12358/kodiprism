@@ -346,3 +346,9 @@ Six configurations of the official image, pictures from `tools/make_4k_photos.py
   3840x2160; with 4096x2160 output the 1 PX row stayed grey. Moire at 2 PX cannot come from a 1080p interface
   (an exact 1/2 scale keeps 2 px lines clean); it fits a 720p interface (limit not yet applied) or TV scaling.
   4096x2160 (DCI) is rescaled by a 3840x2160 panel. Outcome after restart at 3840x2160: pending.
+- **Outcome on the owner's box (2026-12-08):** at 3840x2160 after the restart the interface filled only the
+  top-left quarter of the TV. Cause: the video calibration stored for that mode (overscan in `guisettings.xml`)
+  held 1080p values; fixed in *Settings > System > Display > Video calibration* [owner's report]. This also
+  matters for slideshows: `CSlideShowPic::Render` scales pictures to `Overscan.right - Overscan.left` (Kodi 21
+  source), so a wrong calibration halves every picture even when the interface size is right. Python cannot read
+  the calibration, so KodiPrism cannot detect it; README step 2 documents it.

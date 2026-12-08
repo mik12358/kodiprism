@@ -85,7 +85,12 @@ A slideshow picture travels **PhotoPrism → KodiPrism → Kodi → TV**; the we
    Avoid `PHOTOPRISM_THUMB_SIZE=3840`: `fit_3840` is never pre-rendered and then returns a placeholder.
 2. **Kodi must draw its interface in 4K.** *Settings > System > Display > Resolution* `3840x2160p` (not
    `4096x2160`: that cinema format is rescaled by a 16:9 TV), and on LibreELEC *Set GUI resolution limit* =
-   *Unlimited* (Expert settings level). **Restart Kodi**: the limit only changes when Kodi starts. At 60 Hz an Intel
+   *Unlimited* (Expert settings level). **Restart Kodi**: the limit only changes when Kodi starts.
+   **Interface only in the top-left quarter** after switching to 3840x2160 (or the test picture's white frame not
+   at the screen edges)? The video calibration saved for that mode still holds 1080p values, and Kodi also draws
+   slideshow pictures inside it. Fix: *Settings > System > Display > Video calibration*, move the top-left corner
+   to 0,0 and the bottom-right corner to the real corner of the screen (or set `left`/`top` 0 and `right`/`bottom`
+   3840/2160 for that resolution in `userdata/guisettings.xml`, with Kodi stopped). At 60 Hz an Intel
    N4100-class box sends 8-bit colour; at 30 Hz the menus move less smoothly.
 3. **KodiPrism:** keep *Slideshow / full image size* on **auto** (asks for `fit_4096` on a 4K interface,
    `fit_1920` on 1080p) and *Disable pan and zoom* on.
@@ -99,7 +104,8 @@ A slideshow picture travels **PhotoPrism → KodiPrism → Kodi → TV**; the we
   - a grey top row with a sharp bottom row (2 PX) means the interface is at 1080p;
   - moiré in the bottom row means an odd scale factor: a 720p interface, a 4096x2160 output, or a TV that enlarges
     the picture;
-  - a missing white edge means the TV crops the picture: set its picture size to *fit to screen* / *just scan*.
+  - a missing white edge means the TV crops the picture (set its picture size to *fit to screen* / *just scan*) or
+    Kodi's video calibration is off (see step 2).
 
 **Colour.** Kodi ignores colour profiles and PhotoPrism keeps them in its previews (no setting changes that), so
 photos saved in Adobe RGB or Display P3 look duller in Kodi. The quality check tells you how many of yours are
