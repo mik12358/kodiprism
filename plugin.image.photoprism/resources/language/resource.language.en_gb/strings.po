@@ -301,7 +301,7 @@ msgid "4K: the top row (1 PX) shows fine, distinct lines and a fine checkerboard
 msgstr ""
 
 msgctxt "#30143"
-msgid "Interface at 1080p: the top row looks flat grey or shows moire, only the bottom row (2 PX) shows lines. Fix in Kodi: Settings > System > Display > Resolution 3840x2160p, and Set GUI resolution limit = Unlimited (Expert level, then restart Kodi)."
+msgid "Interface at 1080p: the top row looks flat grey, only the bottom row (2 PX) shows lines. Fix in Kodi: Settings > System > Display > Resolution 3840x2160p, and Set GUI resolution limit = Unlimited (Expert level), then restart Kodi: the limit only changes when Kodi starts."
 msgstr ""
 
 msgctxt "#30144"
@@ -330,4 +330,16 @@ msgstr ""
 
 msgctxt "#30150"
 msgid "About"
+msgstr ""
+
+msgctxt "#30151"
+msgid "Right now Kodi draws its interface at %dx%d (output %s)."
+msgstr ""
+
+msgctxt "#30152"
+msgid "That output is wider than a 16:9 TV panel (3840x2160): the TV rescales it and the 1 PX row can never be sharp. Choose 3840x2160p."
+msgstr ""
+
+msgctxt "#30153"
+msgid "Moire in the bottom row (2 PX) means the picture is scaled by an odd factor: an interface at 720p (GUI limit '720', or '1080 / 720 (>30Hz)' at more than 30 Hz), a 4096x2160 output, or a TV that enlarges the picture (check the white frame)."
 msgstr ""

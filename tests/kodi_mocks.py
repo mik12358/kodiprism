@@ -122,6 +122,9 @@ class Window:
     def clearProperty(s, k): WIN.pop(k, None)
 g.Window = Window
 g.Dialog = D
+# what Kodi really renders its interface at (CGraphicContext::GetWidth); SCREEN["_gui"] overrides, else the output mode
+g.getScreenWidth = lambda: (SCREEN.get("_gui") or (int(SCREEN.get("System.ScreenWidth") or 0), 0))[0]
+g.getScreenHeight = lambda: (SCREEN.get("_gui") or (0, int(SCREEN.get("System.ScreenHeight") or 0)))[1]
 p = mod("xbmcplugin")
 p.addDirectoryItem = lambda h, u, li, f=False: LOG["items"].append((li.label, u, li.art.get("thumb"), f, li.label2, li.ctx))
 p.setPluginCategory = lambda h, c: LOG["text"].append(("category", c))

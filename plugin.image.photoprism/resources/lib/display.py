@@ -250,7 +250,8 @@ PP_FIT3840 = ("PhotoPrism never pre-generates fit_3840: with it set PHOTOPRISM_T
 def advice(f):
     """List of (level, text) for one picture-quality check. Pure: `f` holds the facts.
 
-    Keys of f: screen (w, h), hz, gui (w, h), limit (int or None), effects (bool or None: pan/zoom will be
+    Keys of f: screen (w, h), hz, gui (w, h) as rendered, expected (w, h) from the current settings (optional),
+    limit (int or None), effects (bool or None: pan/zoom will be
     active during KodiPrism slideshows), setting (full_size value), requested (size name or 'original'),
     thumb_limit (int, 0 = unknown), samples [{"w", "h", "exp_w", "exp_h", "format", "icc"}] for the requested size,
     survey {profile name or None: count} of a random sample of the library (optional).
@@ -260,10 +261,17 @@ def advice(f):
     sw, sh = f.get("screen") or (0, 0)
     gw, gh = f.get("gui") or DEFAULT_GUI
     req = f.get("requested") or ""
+    if sw > 3840 or (sw and sh and sw * 9 != sh * 16 and sw >= 3840):
+        out.append(("warn", "Kodi outputs %dx%d, a cinema (DCI) format. 16:9 TV panels are 3840x2160, so the TV "
+                            "rescales or crops it and one-pixel detail turns grey. Fix: %s." % (sw, sh, KODI_RESOLUTION)))
+    exp = f.get("expected")
+    if exp and tuple(exp) != (gw, gh):
+        out.append(("warn", "Kodi draws its interface at %dx%d, but its current settings give %dx%d: the GUI resolution "
+                            "limit only changes when Kodi starts. Fix: restart Kodi." % (gw, gh, exp[0], exp[1])))
     if sw and sw < 3840:
         out.append(("info", "Kodi outputs %dx%d. If the TV is 4K: %s (at 60 Hz a Gemini Lake box sends 8-bit colour; "
                             "at 30 Hz the interface moves less smoothly)." % (sw, sh, KODI_RESOLUTION)))
-    if sw and (gw, gh) != (sw, sh):
+    if sw and (gw, gh) != (sw, sh) and not (exp and tuple(exp) == (sw, sh)):
         out.append(("warn", "Kodi draws its interface (and every slideshow picture) at %dx%d and the TV receives it "
                             "scaled up to %dx%d. Fix: %s." % (gw, gh, sw, sh, KODI_GUI_LIMIT)))
     if req in ALL_FIT:

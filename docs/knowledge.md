@@ -335,3 +335,14 @@ Six configurations of the official image, pictures from `tools/make_4k_photos.py
 - Tests decode it with Pillow and check every zone's pixels; a 2x2 box reduction (what a GPU's linear filter does at
   exactly half size) makes the 1 px zones flat grey (contrast < 2) and leaves the 2 px zones at full contrast.
   [verified in tests, not yet on the owner's TV]
+
+### Real interface size and the GUI limit restart (1.5.2) [verified in Kodi 21 source; reported on the owner's box]
+- `xbmcgui.getScreenWidth/Height()` return `CGraphicContext::GetWidth/Height()`, i.e. `m_iScreenWidth`, set in
+  `UpdateInternalStateWithResolution` from the stored `RESOLUTION_INFO.iWidth` of the current mode. The mode list
+  (with the GUI limit applied) is built when the window system starts, which is why the setting's help says
+  "Requires restart". So this is the size Kodi really draws at; the 1.4.0 computation from the settings is only
+  the size after the next restart. The check shows both when they differ.
+- Owner, 2026-12-08: after setting the limit to Unlimited, the 1 PX row was grey and the 2 PX row showed moire at
+  3840x2160; with 4096x2160 output the 1 PX row stayed grey. Moire at 2 PX cannot come from a 1080p interface
+  (an exact 1/2 scale keeps 2 px lines clean); it fits a 720p interface (limit not yet applied) or TV scaling.
+  4096x2160 (DCI) is rescaled by a 3840x2160 panel. Outcome after restart at 3840x2160: pending.

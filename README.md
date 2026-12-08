@@ -78,8 +78,9 @@ A slideshow picture travels **PhotoPrism → KodiPrism → Kodi → TV**; the we
    (0.25-1 s) and then served from PhotoPrism's cache; Kodi preloads the next slide, so you do not notice.
    Alternatively `PHOTOPRISM_THUMB_SIZE=4096` and `photoprism thumbs` pre-render everything (several GB).
    Avoid `PHOTOPRISM_THUMB_SIZE=3840`: `fit_3840` is never pre-rendered and then returns a placeholder.
-2. **Kodi must draw its interface in 4K.** *Settings > System > Display > Resolution* `3840x2160p`, and on
-   LibreELEC *Set GUI resolution limit* = *Unlimited* (Expert settings level; restart Kodi). At 60 Hz an Intel
+2. **Kodi must draw its interface in 4K.** *Settings > System > Display > Resolution* `3840x2160p` (not
+   `4096x2160`: that cinema format is rescaled by a 16:9 TV), and on LibreELEC *Set GUI resolution limit* =
+   *Unlimited* (Expert settings level). **Restart Kodi**: the limit only changes when Kodi starts. At 60 Hz an Intel
    N4100-class box sends 8-bit colour; at 30 Hz the menus move less smoothly.
 3. **KodiPrism:** keep *Slideshow / full image size* on **auto** (asks for `fit_4096` on a 4K interface,
    `fit_1920` on 1080p) and *Disable pan and zoom* on.
@@ -91,6 +92,8 @@ A slideshow picture travels **PhotoPrism → KodiPrism → Kodi → TV**; the we
 - **Show sharpness test picture (4K)** shows a 3840x2160 picture pixel for pixel:
   - fine lines in the top row (1 PX) mean you see 4K;
   - a grey top row with a sharp bottom row (2 PX) means the interface is at 1080p;
+  - moiré in the bottom row means an odd scale factor: a 720p interface, a 4096x2160 output, or a TV that enlarges
+    the picture;
   - a missing white edge means the TV crops the picture: set its picture size to *fit to screen* / *just scan*.
 
 **Colour.** Kodi ignores colour profiles and PhotoPrism keeps them in its previews (no setting changes that), so

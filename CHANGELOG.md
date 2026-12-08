@@ -2,6 +2,20 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/). Versions follow `addon.xml`.
 
+## [1.5.2] - 2026-12-08
+### Fixed
+- The interface size now comes from what Kodi really renders (`xbmcgui.getScreenWidth/Height`, i.e.
+  `CGraphicContext::GetWidth/Height`), no longer only from the settings: Kodi applies *Set GUI resolution limit*
+  only when it starts, so after changing it without a restart the check (and *auto*) used a size Kodi was not
+  drawing at. Found on the owner's box: limit set to Unlimited, test picture still grey.
+### Added
+- *Check picture quality (4K)* warns when the GUI limit changed but Kodi has not been restarted, and when Kodi
+  outputs a mode wider than 16:9 4K (4096x2160 "DCI"): TV panels are 3840x2160 and rescale it, so one-pixel detail
+  turns grey whatever else is right.
+- The sharpness test picture's instructions start with the size Kodi is drawing at right now, warn about
+  4096x2160, explain that moire in the 2 PX row means an odd scale factor (720p interface, 4096x2160 output or a TV
+  that enlarges the picture), and remind that the GUI limit needs a restart.
+
 ## [1.5.1] - 2026-12-08
 ### Added
 - **Settings > About > Support KodiPrism**: shows a picture with a QR code of the project's Buy me a coffee page
