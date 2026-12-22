@@ -2,6 +2,15 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/). Versions follow `addon.xml`.
 
+## [1.6.0] - 2026-12-22
+### Added
+- **German, French and Spanish** interface (`resource.language.de_de`, `fr_fr`, `es_es`): every menu, setting,
+  notification and the test-picture instructions; KodiPrism follows Kodi's language. Add-on summary and description
+  in the same languages. The technical reports (connection test, picture quality check, support info) stay in
+  English on purpose, as before.
+- Tests: every translation must have all string ids, translated, with the English placeholders; every language
+  folder must be covered.
+
 ## [1.5.3] - 2026-12-22
 ### Changed
 - The project's GitHub account is now `mik12358`: every link points to `github.com/mik12358/kodiprism`, and the

@@ -11,7 +11,7 @@ Owner: Michele (`mik12358`). Target setup: LibreELEC (Omega) 12.2.1 / Kodi 21 ag
 The first version was generated entirely by Claude Opus; the owner made the first commit by hand (the LICENSE).
 
 ## Current status (keep this section honest and up to date)
-- Version **1.5.3** (see `CHANGELOG.md`); repository add-on `repository.kodiprism` 1.0.1. License **GPL-3.0** (`LICENSE`, mirrored in `addon.xml`).
+- Version **1.6.0** (see `CHANGELOG.md`); repository add-on `repository.kodiprism` 1.0.1. License **GPL-3.0** (`LICENSE`, mirrored in `addon.xml`).
 - Verified in automation: unit/integration tests with mocked `xbmc*` modules against a fake PhotoPrism
   server (pytest: `tests/test_*.py`, shared code in `tests/support.py`, state reset in `tests/conftest.py`), offline static
   checks (`tests/test_static.py`), Hypothesis properties, pyflakes, mypy+Kodistubs.
@@ -64,7 +64,7 @@ Live test: `PP_URL=http://host:2342 PP_PASS=... PP_APP=<app password> python3 te
   `tests/test_static.py` fails if a label id is missing or a setting read by the code is undeclared.
 - Bump `version` in `addon.xml` **and** add a `## [x.y.z]` entry to `CHANGELOG.md` together (also enforced).
 - Never commit secrets (passwords, app passwords, tokens). Secrets live only in Kodi settings.
-- UI text: never hard-code English in `plugin.py`; add a key to `STR`, the id to **both** `en_gb` and `it_it` `strings.po` (`tests/test_static.py` enforces parity).
+- UI text: never hard-code English in `plugin.py`; add a key to `STR`, the id to `en_gb` and to **every** translation (`it_it`, `de_de`, `fr_fr`, `es_es`) `strings.po` (`tests/test_static.py` enforces parity).
 - Tests: pytest functions that start from the clean state of `tests/conftest.py`; put shared fakes/helpers in
   `tests/support.py`. A new test must pass alone (`pytest tests/x.py::test_y`) and in a shuffled run.
 - Log only through `self.log` (`AddonLog`), never `xbmc.log` directly; register any new secret with `add_secret()`. Tests prove that no secret reaches `debug.log` or `kodi.log`; keep it that way.

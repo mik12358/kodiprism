@@ -38,8 +38,8 @@ T = {
                                  "eye whether you really see 4K."),
             ("Fast and safe", "On-disk cache for thumbnails and lists; login with a revocable PhotoPrism app "
                               "password."),
-            ("Search", "PhotoPrism query syntax (label:cat year:2023) and album search by name or place. English "
-                       "and Italian interface."),
+            ("Search", "PhotoPrism query syntax (label:cat year:2023) and album search by name or place. Interface "
+                       "in English, Italian, German, French and Spanish."),
         ],
         "install_h": "Install in three steps",
         "install": [
@@ -114,7 +114,7 @@ def page(code):
         "operatingSystem": "Kodi 21 Omega (LibreELEC, Linux, Windows, macOS, Android)",
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
         "license": "https://www.gnu.org/licenses/gpl-3.0.html", "downloadUrl": LATEST,
-        "image": BASE + "og.png", "sameAs": [REPO], "inLanguage": "en",
+        "image": BASE + "og.png", "sameAs": [REPO], "inLanguage": "en", "availableLanguage": ["en", "it", "de", "fr", "es"],
         "author": {"@type": "Person", "name": "mik12358", "url": "https://github.com/mik12358"},
     }, {
         "@context": "https://schema.org", "@type": "FAQPage",
