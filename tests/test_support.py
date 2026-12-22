@@ -30,6 +30,6 @@ def test_link_in_metadata_github_and_readme():
     if os.environ.get("KODIPRISM_ADDON_DIR"):
         pytest.skip("source tree checks")
     addon = open(os.path.join(ROOT, "plugin.image.photoprism", "addon.xml"), encoding="utf-8").read()
-    check(addon.count(URL) == 2, "addon.xml: link in the English and Italian description")
+    check(addon.count(URL) == 5, "addon.xml: link in the description in every language")
     check(open(os.path.join(ROOT, ".github", "FUNDING.yml")).read().strip() == "buy_me_a_coffee: mich12358", "GitHub Sponsor button")
     check(URL in open(os.path.join(ROOT, "README.md"), encoding="utf-8").read(), "README links the page")

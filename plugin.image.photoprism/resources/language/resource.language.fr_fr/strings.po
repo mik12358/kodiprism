@@ -1,0 +1,345 @@
+# Kodi Media Center language file
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: fr_FR\n"
+
+msgctxt "#30000"
+msgid "Server"
+msgstr "Serveur"
+
+msgctxt "#30001"
+msgid "PhotoPrism URL"
+msgstr "URL de PhotoPrism"
+
+msgctxt "#30002"
+msgid "Login method"
+msgstr "Méthode de connexion"
+
+msgctxt "#30003"
+msgid "Username + password"
+msgstr "Nom d'utilisateur + mot de passe"
+
+msgctxt "#30004"
+msgid "App password / access token"
+msgstr "Mot de passe d'application / jeton d'accès"
+
+msgctxt "#30005"
+msgid "Username"
+msgstr "Nom d'utilisateur"
+
+msgctxt "#30006"
+msgid "Password"
+msgstr "Mot de passe"
+
+msgctxt "#30007"
+msgid "App password or access token"
+msgstr "Mot de passe d'application ou jeton d'accès"
+
+msgctxt "#30008"
+msgid "Verify TLS certificates"
+msgstr "Vérifier les certificats TLS"
+
+msgctxt "#30009"
+msgid "Request timeout (s)"
+msgstr "Délai d'attente des requêtes (s)"
+
+msgctxt "#30020"
+msgid "Browsing"
+msgstr "Navigation"
+
+msgctxt "#30021"
+msgid "Items per page"
+msgstr "Éléments par page"
+
+msgctxt "#30022"
+msgid "Thumbnail size"
+msgstr "Taille des miniatures"
+
+msgctxt "#30023"
+msgid "Slideshow / full image size"
+msgstr "Taille des images (diaporama / plein écran)"
+
+msgctxt "#30024"
+msgid "Prefetch thumbnails"
+msgstr "Précharger les miniatures"
+
+msgctxt "#30025"
+msgid "Prefetch threads"
+msgstr "Threads de préchargement"
+
+msgctxt "#30026"
+msgid "Video format"
+msgstr "Format vidéo"
+
+msgctxt "#30040"
+msgid "Cache"
+msgstr "Cache"
+
+msgctxt "#30041"
+msgid "Enable disk cache"
+msgstr "Activer le cache disque"
+
+msgctxt "#30042"
+msgid "Cache location (empty = add-on profile)"
+msgstr "Dossier du cache (vide = profil de l'extension)"
+
+msgctxt "#30043"
+msgid "Max cache size (MB)"
+msgstr "Taille maximale du cache (Mo)"
+
+msgctxt "#30044"
+msgid "Cache lifetime (hours)"
+msgstr "Durée de vie du cache (heures)"
+
+msgctxt "#30045"
+msgid "Clear cache"
+msgstr "Vider le cache"
+
+msgctxt "#30060"
+msgid "Troubleshooting"
+msgstr "Dépannage"
+
+msgctxt "#30061"
+msgid "Enable debug logging (records every request)"
+msgstr "Activer le journal de débogage (enregistre chaque requête)"
+
+msgctxt "#30062"
+msgid "Test connection (uses saved settings)"
+msgstr "Tester la connexion (utilise les paramètres enregistrés)"
+
+msgctxt "#30063"
+msgid "View add-on log"
+msgstr "Afficher le journal de l'extension"
+
+msgctxt "#30064"
+msgid "Clear add-on log"
+msgstr "Effacer le journal de l'extension"
+
+msgctxt "#30065"
+msgid "Sort order (albums by date of last photo)"
+msgstr "Ordre de tri (albums par date de la dernière photo)"
+
+msgctxt "#30066"
+msgid "Newest first"
+msgstr "Plus récentes d'abord"
+
+msgctxt "#30067"
+msgid "Oldest first"
+msgstr "Plus anciennes d'abord"
+
+msgctxt "#30068"
+msgid "Name (A-Z)"
+msgstr "Nom (A-Z)"
+
+msgctxt "#30069"
+msgid "Maximum images per slideshow"
+msgstr "Nombre maximal d'images par diaporama"
+
+msgctxt "#30100"
+msgid "Albums"
+msgstr "Albums"
+
+msgctxt "#30101"
+msgid "Folders"
+msgstr "Dossiers"
+
+msgctxt "#30102"
+msgid "Moments"
+msgstr "Moments"
+
+msgctxt "#30103"
+msgid "Calendar"
+msgstr "Calendrier"
+
+msgctxt "#30104"
+msgid "All photos"
+msgstr "Toutes les photos"
+
+msgctxt "#30105"
+msgid "Videos"
+msgstr "Vidéos"
+
+msgctxt "#30106"
+msgid "Favorites"
+msgstr "Favoris"
+
+msgctxt "#30107"
+msgid "Search albums..."
+msgstr "Rechercher des albums..."
+
+msgctxt "#30108"
+msgid "Search photos..."
+msgstr "Rechercher des photos..."
+
+msgctxt "#30109"
+msgid "Slideshow: all photos"
+msgstr "Diaporama : toutes les photos"
+
+msgctxt "#30111"
+msgid "Recently added"
+msgstr "Ajoutées récemment"
+
+msgctxt "#30112"
+msgid "Random photos"
+msgstr "Photos au hasard"
+
+msgctxt "#30113"
+msgid "On this day"
+msgstr "Ce jour-là"
+
+msgctxt "#30114"
+msgid "Next page >>"
+msgstr "Page suivante >>"
+
+msgctxt "#30115"
+msgid "Slideshow"
+msgstr "Diaporama"
+
+msgctxt "#30116"
+msgid "Slideshow from here"
+msgstr "Diaporama à partir d'ici"
+
+msgctxt "#30117"
+msgid "Shuffle again"
+msgstr "Mélanger à nouveau"
+
+msgctxt "#30118"
+msgid "Search albums (title or place)"
+msgstr "Rechercher des albums (titre ou lieu)"
+
+msgctxt "#30119"
+msgid "Search photos (e.g. label:cat year:2023)"
+msgstr "Rechercher des photos (p. ex. label:cat year:2023)"
+
+msgctxt "#30120"
+msgid "No albums found"
+msgstr "Aucun album trouvé"
+
+msgctxt "#30121"
+msgid "No albums"
+msgstr "Aucun album"
+
+msgctxt "#30122"
+msgid "No items found"
+msgstr "Aucun élément trouvé"
+
+msgctxt "#30123"
+msgid "Reading album dates..."
+msgstr "Lecture des dates des albums..."
+
+msgctxt "#30124"
+msgid "Slideshow order"
+msgstr "Ordre du diaporama"
+
+msgctxt "#30125"
+msgid "Random"
+msgstr "Aléatoire"
+
+msgctxt "#30126"
+msgid "Cache cleared (%d files)"
+msgstr "Cache vidé (%d fichiers)"
+
+msgctxt "#30127"
+msgid "Add-on log cleared"
+msgstr "Journal de l'extension effacé"
+
+msgctxt "#30128"
+msgid "Cache folder not writable - using add-on profile"
+msgstr "Dossier du cache non inscriptible - utilisation du profil de l'extension"
+
+msgctxt "#30129"
+msgid "Unexpected error - see Settings > Troubleshooting > View add-on log"
+msgstr "Erreur inattendue - voir Paramètres > Dépannage > Afficher le journal de l'extension"
+
+msgctxt "#30130"
+msgid "KodiPrism is not configured yet. Open the settings now?"
+msgstr "KodiPrism n'est pas encore configuré. Ouvrir les paramètres maintenant ?"
+
+msgctxt "#30131"
+msgid "Open settings"
+msgstr "Ouvrir les paramètres"
+
+msgctxt "#30132"
+msgid "Later"
+msgstr "Plus tard"
+
+msgctxt "#30134"
+msgid "Disable pan and zoom during slideshows"
+msgstr "Désactiver le panoramique et le zoom pendant les diaporamas"
+
+msgctxt "#30135"
+msgid "Hide empty albums"
+msgstr "Masquer les albums vides"
+
+msgctxt "#30136"
+msgid "Check slideshow settings"
+msgstr "Vérifier les paramètres du diaporama"
+
+msgctxt "#30137"
+msgid "Support info (for bug reports)"
+msgstr "Informations de support (pour les rapports de bug)"
+
+msgctxt "#30138"
+msgid "Check picture quality (4K)"
+msgstr "Vérifier la qualité des images (4K)"
+
+msgctxt "#30139"
+msgid "auto (match Kodi's screen)"
+msgstr "auto (selon l'écran de Kodi)"
+
+msgctxt "#30140"
+msgid "KodiPrism - sharpness test picture"
+msgstr "KodiPrism - image de test de netteté"
+
+msgctxt "#30141"
+msgid "A 3840x2160 test picture follows. Kodi shows it pixel for pixel, without pan and zoom. Look at it close to the TV, then press Back to close it."
+msgstr "Une image de test en 3840x2160 va s'afficher. Kodi la montre pixel par pixel, sans panoramique ni zoom. Regardez-la de près sur le téléviseur, puis appuyez sur Retour pour la fermer."
+
+msgctxt "#30142"
+msgid "4K: the top row (1 PX) shows fine, distinct lines and a fine checkerboard."
+msgstr "4K : la rangée du haut (1 PX) montre des lignes fines et bien distinctes et un damier fin."
+
+msgctxt "#30143"
+msgid "Interface at 1080p: the top row looks flat grey, only the bottom row (2 PX) shows lines. Fix in Kodi: Settings > System > Display > Resolution 3840x2160p, and Set GUI resolution limit = Unlimited (Expert level), then restart Kodi: the limit only changes when Kodi starts."
+msgstr "Interface en 1080p : la rangée du haut paraît grise et uniforme, seule la rangée du bas (2 PX) montre des lignes. Correction dans Kodi : Paramètres > Système > Affichage > Résolution 3840x2160p, et 'Set GUI resolution limit' = Unlimited (niveau Expert), puis redémarrez Kodi : la limite ne change qu'au démarrage de Kodi."
+
+msgctxt "#30144"
+msgid "Edges: the thin white frame on the outermost pixels must be visible on all four sides. If it is cut off, the TV crops the picture (overscan): set the TV's picture size to its 'fit to screen' / 'just scan' mode. The grey frames show 1% and 3% for reference."
+msgstr "Bords : le fin cadre blanc sur les pixels les plus extérieurs doit être visible sur les quatre côtés. S'il est coupé, le téléviseur rogne l'image (overscan) : réglez le format d'image du téléviseur sur 'Adapter à l'écran' / 'Just Scan'. Les cadres gris indiquent 1 % et 3 % à titre de repère."
+
+msgctxt "#30145"
+msgid "Sharp lines in one direction only, or bright halos and coloured fringes along the lines, mean the TV is still scaling or sharpening: turn sharpness and picture enhancements off for this input."
+msgstr "Des lignes nettes dans une seule direction, ou des halos clairs et des franges colorées le long des lignes, signifient que le téléviseur redimensionne ou accentue encore l'image : désactivez la netteté et les améliorations d'image pour cette entrée."
+
+msgctxt "#30146"
+msgid "This tests Kodi and the TV. Whether PhotoPrism delivers 4K pictures is measured by 'Check picture quality (4K)'."
+msgstr "Ceci teste Kodi et le téléviseur. Si PhotoPrism fournit des images en 4K, c'est 'Vérifier la qualité des images (4K)' qui le mesure."
+
+msgctxt "#30147"
+msgid "Show sharpness test picture (4K)"
+msgstr "Afficher l'image de test de netteté (4K)"
+
+msgctxt "#30148"
+msgid "Cannot create the test picture - see the add-on log"
+msgstr "Impossible de créer l'image de test - voir le journal de l'extension"
+
+msgctxt "#30149"
+msgid "Support KodiPrism - buy me a coffee (QR code)"
+msgstr "Soutenir KodiPrism - offrez-moi un café (code QR)"
+
+msgctxt "#30150"
+msgid "About"
+msgstr "À propos"
+
+msgctxt "#30151"
+msgid "Right now Kodi draws its interface at %dx%d (output %s)."
+msgstr "Kodi dessine actuellement son interface en %dx%d (sortie %s)."
+
+msgctxt "#30152"
+msgid "That output is wider than a 16:9 TV panel (3840x2160): the TV rescales it and the 1 PX row can never be sharp. Choose 3840x2160p."
+msgstr "Cette sortie est plus large qu'une dalle de téléviseur 16:9 (3840x2160) : le téléviseur la redimensionne et la rangée 1 PX ne peut jamais être nette. Choisissez 3840x2160p."
+
+msgctxt "#30153"
+msgid "Moire in the bottom row (2 PX) means the picture is scaled by an odd factor: an interface at 720p (GUI limit '720', or '1080 / 720 (>30Hz)' at more than 30 Hz), a 4096x2160 output, or a TV that enlarges the picture (check the white frame)."
+msgstr "Un moiré dans la rangée du bas (2 PX) signifie que l'image est redimensionnée selon un facteur non entier : une interface en 720p (limite '720', ou '1080 / 720 (>30Hz)' au-delà de 30 Hz), une sortie en 4096x2160, ou un téléviseur qui agrandit l'image (vérifiez le cadre blanc)."

@@ -46,12 +46,30 @@ def test_settings_labels_exist():
     assert len(ids) == len(defined), "no duplicate string ids in strings.po"
 
 
-def test_italian_translation_is_complete():
-    assert set(en_po) == set(it_po), "it_it has exactly the string ids of en_gb (diff: %s)" % sorted(set(en_po) ^ set(it_po))
-    assert all(it_po[i][1].strip() for i in it_po), "it_it: every string translated"
-    assert all(it_po[i][0] == en_po[i][0] for i in it_po), "it_it: msgid equals the English source"
+TRANSLATIONS = ("it_it", "de_de", "fr_fr", "es_es")
+
+
+@pytest.mark.parametrize("code", TRANSLATIONS)
+def test_translation_is_complete(code):
+    po = po_entries(code)
+    assert set(en_po) == set(po), "%s has exactly the string ids of en_gb (diff: %s)" % (code, sorted(set(en_po) ^ set(po)))
+    assert all(po[i][1].strip() for i in po), "%s: every string translated" % code
+    assert all(po[i][0] == en_po[i][0] for i in po), "%s: msgid equals the English source" % code
     ph = lambda t: sorted(re.findall(r"%[sd]", t))  # noqa: E731
-    assert all(ph(en_po[i][0]) == ph(it_po[i][1]) for i in en_po), "it_it keeps the %d / %s placeholders of the English text"
+    assert all(ph(en_po[i][0]) == ph(po[i][1]) for i in en_po), "%s keeps the %%d / %%s placeholders of the English text" % code
+
+
+def test_every_language_folder_is_tested():
+    found = sorted(d.replace("resource.language.", "") for d in os.listdir(LANG))
+    assert found == sorted(("en_gb",) + TRANSLATIONS), found
+
+
+def test_addon_metadata_in_every_language():
+    langs = {e.get("lang") for e in addon.findall(".//summary")}, {e.get("lang") for e in addon.findall(".//description")}
+    want = {"en_GB", "it_IT", "de_DE", "fr_FR", "es_ES"}
+    assert langs[0] == want and langs[1] == want, langs
+    for d in addon.findall(".//description"):
+        assert "buymeacoffee.com/mich12358" in d.text, d.get("lang")
 
 
 def test_ui_text_is_localised():

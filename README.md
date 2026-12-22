@@ -16,7 +16,7 @@ a slideshow run, in full 4K if your TV can show it.
   whether you really see 4K.
 - **Fast and safe:** on-disk cache for thumbnails and lists; log in with a revocable app password.
 - **Search** with PhotoPrism's own query syntax (`label:cat year:2023`), and search albums by name or place.
-- English and Italian interface.
+- Interface in English, Italian, German, French and Spanish (follows Kodi's language).
 
 Kodi 21 "Omega" (tested on LibreELEC 12.2), PhotoPrism CE or Plus. Add-on id `plugin.image.photoprism`.
 Website: **[mik12358.github.io/kodiprism](https://mik12358.github.io/kodiprism/)**.
