@@ -1,6 +1,6 @@
 # KodiPrism – PhotoPrism add-on for Kodi
 
-[![Latest release](https://img.shields.io/github/v/release/mspinolo/kodiprism)](https://github.com/mspinolo/kodiprism/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/mik12358/kodiprism)](https://github.com/mik12358/kodiprism/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-support-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/mich12358)
 
@@ -19,11 +19,11 @@ a slideshow run, in full 4K if your TV can show it.
 - English and Italian interface.
 
 Kodi 21 "Omega" (tested on LibreELEC 12.2), PhotoPrism CE or Plus. Add-on id `plugin.image.photoprism`.
-Website: **[mspinolo.github.io/kodiprism](https://mspinolo.github.io/kodiprism/)**.
+Website: **[mik12358.github.io/kodiprism](https://mik12358.github.io/kodiprism/)**.
 
 🇮🇹 *In italiano:* KodiPrism è un add-on gratuito di Kodi per PhotoPrism: sfoglia album, cartelle e momenti,
 riscopri le foto con *In questo giorno* e avvia slideshow in 4K della tua libreria self-hosted sul TV. Interfaccia
-in italiano; [pagina in italiano](https://mspinolo.github.io/kodiprism/it/).
+in italiano; [pagina in italiano](https://mik12358.github.io/kodiprism/it/).
 
 > ☕ **KodiPrism is free, open source and built in my spare time.** If it brings your photos to the TV, a coffee
 > keeps it maintained and growing: new features, fixes for new Kodi and PhotoPrism releases.
@@ -32,14 +32,14 @@ in italiano; [pagina in italiano](https://mspinolo.github.io/kodiprism/it/).
 
 ## Install
 **From the KodiPrism repository** (recommended: Kodi then updates it by itself):
-1. Download `repository.kodiprism-<version>.zip` from the [latest release](https://github.com/mspinolo/kodiprism/releases/latest).
+1. Download `repository.kodiprism-<version>.zip` from the [latest release](https://github.com/mik12358/kodiprism/releases/latest).
 2. In Kodi: *Settings > Add-ons > Install from zip file* and pick it. The first time, Kodi asks you to allow
    *Unknown sources*.
 3. *Install from repository > KodiPrism repository > Picture add-ons > KodiPrism > Install*.
 
 Already installed from a zip? Do steps 1-2, then press *Update* on KodiPrism in *Install from repository*; your
 settings stay. Prefer a single zip? Install `plugin.image.photoprism-<version>.zip` from the
-[releases](https://github.com/mspinolo/kodiprism/releases) (updates are then manual).
+[releases](https://github.com/mik12358/kodiprism/releases) (updates are then manual).
 
 ## Connect to PhotoPrism
 Open KodiPrism's settings, enter the server address (e.g. `http://192.168.1.20:2342`) and log in. Use an

@@ -1,5 +1,5 @@
 name: Website
-# Publishes site/ (built by tools/build_site.py, committed) to GitHub Pages: https://mspinolo.github.io/kodiprism/
+# Publishes site/ (built by tools/build_site.py, committed) to GitHub Pages: https://mik12358.github.io/kodiprism/
 # One-time setup by the owner: Settings > Pages > Build and deployment > Source = "GitHub Actions".
 on:
   push:

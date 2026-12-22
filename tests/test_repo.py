@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import build_repo  # noqa: E402
 import build_zip  # noqa: E402
 
-BASE = "https://raw.githubusercontent.com/mspinolo/kodiprism/repo/"
+BASE = "https://raw.githubusercontent.com/mik12358/kodiprism/repo/"
 meta = ET.parse(os.path.join(REPO, "addon.xml")).getroot()
 
 
