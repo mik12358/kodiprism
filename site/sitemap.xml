@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url><loc>https://mspinolo.github.io/kodiprism/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mspinolo.github.io/kodiprism/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://mspinolo.github.io/kodiprism/it/"/>
+  </url>
+  <url><loc>https://mspinolo.github.io/kodiprism/it/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://mspinolo.github.io/kodiprism/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://mspinolo.github.io/kodiprism/it/"/>
+  </url>
+</urlset>

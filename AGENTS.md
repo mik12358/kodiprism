@@ -30,13 +30,16 @@ repository.kodiprism/      the repository add-on (addon.xml pointing at the `rep
 tests/                     kodi_mocks.py (fake xbmc) · support.py (fake PhotoPrism, helpers) · conftest.py · test_*.py
                            (pytest) · test_live.py / live_probe.py / live_scale.py / live_auth.py / live_4k.py (real server only, not collected)
 tools/                     build_zip.py [folder] (-> dist/, gitignored) · build_repo.py (repo branch content) ·
-                           test_zip.py · render_assets.py (assets/*.svg -> icon/fanart)
+                           test_zip.py · render_assets.py (assets/*.svg -> icon/fanart) · render_support.py ·
+                           build_site.py + render_site.py (website in site/, og image, assets/social-preview.png)
+site/                      the website (GitHub Pages, https://mspinolo.github.io/kodiprism/): generated, committed
 assets/                    icon.svg, fanart.svg — sources of the generated artwork
 docs/knowledge.md          API facts, Kodi patterns, design decisions, testing recipes, known bugs
 .github/workflows/         ci.yml (every push/PR) · release.yml (tag vX.Y.Z -> GitHub Release with the zip)
                            repo.yml (Kodi repository -> `repo` branch; called by release.yml, also manual)
                            live.yml (real PhotoPrism in Docker; manual + weekly, never blocking; report in annotations)
                            live4k.yml (picture sizes per PhotoPrism configuration; manual)
+                           pages.yml (publishes site/ to GitHub Pages on changes to site/)
 ```
 Code is small: `api.py` REST client (URL normalisation, error messages), `display.py` picture headers / Kodi interface size / PhotoPrism size rules (pure), `pattern.py` sharpness test picture (pure), `catalog.py` album search/sort/last-photo dates, `slideshow_fx.py` + `service.py` pan/zoom guard, `cache.py` TTL+LRU disk cache, `logger.py` logging with secret masking, `plugin.py` routing/UI.
 
@@ -50,6 +53,7 @@ make build       # dist/plugin.image.photoprism-<version>.zip and dist/repositor
 make repo        # dist/repo: what the `repo` branch serves (addons.xml, md5, zips, artwork)
 make assets      # re-render icon.png/fanart.jpg from assets/*.svg and media/support.png (needs cairosvg, pillow, segno)
 make check       # test, test-zip, lint, repo
+make site        # rebuild site/ (tools/build_site.py); images: tools/render_site.py (needs cairosvg)
 ```
 Live test: `PP_URL=http://host:2342 PP_PASS=... PP_APP=<app password> python3 tests/test_live.py`
 (expects an album called "Kodi Test" with 2 photos; recipe to create the server is in `docs/knowledge.md` §6).
