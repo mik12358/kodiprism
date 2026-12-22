@@ -1,6 +1,6 @@
 PY ?= python3
 
-.PHONY: test test-zip coverage lint build repo assets check clean
+.PHONY: test test-zip coverage lint build repo assets site check clean
 test:
 	$(PY) -m pytest -q
 
@@ -33,3 +33,6 @@ check: test test-zip lint repo
 clean:
 	rm -rf dist .mypy_cache .pytest_cache .coverage .coverage.* .hypothesis
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +
+
+site:
+	$(PY) tools/build_site.py

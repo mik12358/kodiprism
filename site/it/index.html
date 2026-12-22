@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KodiPrism – add-on PhotoPrism per Kodi: album e slideshow in 4K sul TV</title>
+<meta name="description" content="Add-on gratuito di Kodi per PhotoPrism: sfoglia gli album, riscopri le foto e avvia slideshow in 4K della tua libreria self-hosted sul TV.">
+<link rel="canonical" href="https://mspinolo.github.io/kodiprism/it/">
+<link rel="alternate" hreflang="en" href="https://mspinolo.github.io/kodiprism/">
+<link rel="alternate" hreflang="it" href="https://mspinolo.github.io/kodiprism/it/">
+<link rel="alternate" hreflang="x-default" href="https://mspinolo.github.io/kodiprism/">
+<link rel="icon" type="image/png" href="../icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="KodiPrism">
+<meta property="og:title" content="KodiPrism – add-on PhotoPrism per Kodi: album e slideshow in 4K sul TV">
+<meta property="og:description" content="Add-on gratuito di Kodi per PhotoPrism: sfoglia gli album, riscopri le foto e avvia slideshow in 4K della tua libreria self-hosted sul TV.">
+<meta property="og:url" content="https://mspinolo.github.io/kodiprism/it/">
+<meta property="og:image" content="https://mspinolo.github.io/kodiprism/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="it_IT">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="KodiPrism – add-on PhotoPrism per Kodi: album e slideshow in 4K sul TV">
+<meta name="twitter:description" content="Add-on gratuito di Kodi per PhotoPrism: sfoglia gli album, riscopri le foto e avvia slideshow in 4K della tua libreria self-hosted sul TV.">
+<meta name="twitter:image" content="https://mspinolo.github.io/kodiprism/og.png">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "KodiPrism", "alternateName": "plugin.image.photoprism", "url": "https://mspinolo.github.io/kodiprism/it/", "description": "Add-on gratuito di Kodi per PhotoPrism: sfoglia gli album, riscopri le foto e avvia slideshow in 4K della tua libreria self-hosted sul TV.", "applicationCategory": "MultimediaApplication", "applicationSubCategory": "Kodi add-on", "operatingSystem": "Kodi 21 Omega (LibreELEC, Linux, Windows, macOS, Android)", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://www.gnu.org/licenses/gpl-3.0.html", "downloadUrl": "https://github.com/mspinolo/kodiprism/releases/latest", "image": "https://mspinolo.github.io/kodiprism/og.png", "sameAs": ["https://github.com/mspinolo/kodiprism"], "inLanguage": ["en", "it"], "author": {"@type": "Person", "name": "Michele Spinolo", "url": "https://github.com/mspinolo"}}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "KodiPrism è un'app ufficiale di PhotoPrism?", "acceptedAnswer": {"@type": "Answer", "text": "No. È un add-on open source indipendente (GPL-3.0) che usa le API di PhotoPrism. Non è affiliato né approvato da PhotoPrism."}}, {"@type": "Question", "name": "Quali versioni supporta?", "acceptedAnswer": {"@type": "Answer", "text": "Kodi 21 \"Omega\" e le versioni attuali di PhotoPrism (CE e Plus). È sviluppato e provato su LibreELEC 12.2 con un vero server PhotoPrism."}}, {"@type": "Question", "name": "Mostra le foto in 4K?", "acceptedAnswer": {"@type": "Answer", "text": "Sì: chiede a PhotoPrism la dimensione adatta allo schermo di Kodi, fino a fit_4096, e include strumenti per verificare che il TV riceva ogni pixel."}}, {"@type": "Question", "name": "Funziona con password per app e autenticazione a due fattori?", "acceptedAnswer": {"@type": "Answer", "text": "Sì. La password per app è l'accesso consigliato e continua a funzionare con la 2FA attiva o se cambi la password dell'account."}}, {"@type": "Question", "name": "Perché alcune foto in Kodi sembrano spente?", "acceptedAnswer": {"@type": "Answer", "text": "Kodi ignora i profili colore. Le foto salvate in Adobe RGB o Display P3 vanno esportate in sRGB; la verifica di KodiPrism dice quante sono."}}]}]</script>
+<style>:root{--bg:#17132b;--panel:#221c3f;--ink:#f3f1fb;--muted:#b9b4d6;--accent:#ffdd00;--link:#9fc3ff}
+*{box-sizing:border-box}body{margin:0;font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+background:var(--bg);color:var(--ink)}a{color:var(--link)}code{background:#ffffff14;padding:.1em .35em;border-radius:4px}
+header.hero{background:linear-gradient(135deg,#1f1838,#2b2266 60%,#1b4f6b);padding:56px 20px}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}.hero .wrap{display:flex;gap:32px;align-items:center;flex-wrap:wrap}
+.hero img{width:120px;height:120px;border-radius:24px}h1{font-size:2.4rem;line-height:1.15;margin:.2em 0}
+.lead{color:var(--muted);max-width:620px}.btn{display:inline-block;margin:12px 12px 0 0;padding:10px 18px;border-radius:8px;
+text-decoration:none;font-weight:600}.btn.primary{background:#6c5ce7;color:#fff}.btn.ghost{border:1px solid #ffffff55;color:var(--ink)}
+.btn.coffee{background:var(--accent);color:#111}section{padding:28px 0}h2{font-size:1.6rem;margin:.2em 0 .6em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{background:var(--panel);border-radius:12px;padding:16px 18px}.card h3{margin:0 0 6px;font-size:1.1rem}
+.card p{margin:0;color:var(--muted)}ol li{margin:.35em 0}details{background:var(--panel);border-radius:10px;padding:12px 16px;margin:10px 0}
+summary{cursor:pointer;font-weight:600}nav.lang{float:right;font-size:.9rem}footer{color:var(--muted);font-size:.85rem;padding:32px 0 48px}</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+<img src="../icon.png" alt="KodiPrism icon" width="120" height="120">
+<div>
+<nav class="lang"><a href="https://mspinolo.github.io/kodiprism/" hreflang="en" lang="en">English</a></nav>
+<p><strong>KodiPrism</strong> · PhotoPrism add-on for Kodi</p>
+<h1>La tua libreria PhotoPrism sul grande schermo</h1>
+<p class="lead">KodiPrism porta su Kodi le foto e i video del tuo server PhotoPrism. Dal divano scegli un album con il telecomando e fai partire uno slideshow, in 4K se il tuo TV lo supporta.</p>
+<a class="btn primary" href="https://github.com/mspinolo/kodiprism/releases/latest">Scarica l&#x27;ultima versione</a><a class="btn ghost" href="https://github.com/mspinolo/kodiprism">Codice sorgente su GitHub</a><a class="btn coffee" href="https://buymeacoffee.com/mich12358">☕ Offrimi un caffè</a>
+</div></div></header>
+<main class="wrap">
+<section><h2>Cosa fa</h2><div class="grid">
+<div class="card"><h3>Tutto quello che hai in PhotoPrism</h3><p>Album, cartelle, momenti, calendario, preferiti, video e tutte le foto, con copertine e date.</p></div>
+<div class="card"><h3>Riscopri le tue foto</h3><p>In questo giorno (la stessa data negli anni passati), Foto casuali e Aggiunte di recente.</p></div>
+<div class="card"><h3>Slideshow fatti bene</h3><p>Dalle più recenti, dalle più vecchie o in ordine casuale, partenza da qualsiasi foto, niente pan e zoom indesiderati, foto alla risoluzione dello schermo fino al 4K.</p></div>
+<div class="card"><h3>Nitidezza verificata</h3><p>Controlli integrati misurano ogni anello dal server al TV e un&#x27;immagine di prova mostra a occhio se vedi davvero il 4K.</p></div>
+<div class="card"><h3>Veloce e sicuro</h3><p>Cache su disco per miniature ed elenchi; accesso con una password per app di PhotoPrism revocabile.</p></div>
+<div class="card"><h3>Ricerca</h3><p>Sintassi di ricerca di PhotoPrism (label:cat year:2023) e ricerca degli album per nome o luogo. Interfaccia in italiano e inglese.</p></div>
+</div></section>
+<section><h2>Installazione in tre passi</h2><ol><li>Scarica <code>repository.kodiprism-…zip</code> dall'<a href="https://github.com/mspinolo/kodiprism/releases/latest">ultima versione</a>.</li><li>In Kodi: <em>Impostazioni › Add-on › Installa da file zip</em> (la prima volta consenti le <em>Sorgenti sconosciute</em>).</li><li><em>Installa da repository › KodiPrism repository › Add-on immagini › KodiPrism</em>. Gli aggiornamenti poi arrivano da soli.</li></ol></section>
+<section><h2>Collegamento a PhotoPrism</h2><p>Inserisci l'indirizzo del server (per esempio <code>http://192.168.1.20:2342</code>) e accedi con una <strong>password per app</strong> creata in PhotoPrism in <em>Impostazioni › Account › App e dispositivi</em> con <em>accesso completo</em>. Puoi revocarla quando vuoi senza cambiare la password. <em>Prova la connessione</em> indica esattamente quale passo non va.</p></section>
+<section><h2>Slideshow in vero 4K</h2><ol><li><strong>PhotoPrism</strong>: attiva <em>Impostazioni › Avanzate › Dynamic Previews</em>, così invia foto più grandi di 1920 pixel.</li><li><strong>Kodi</strong>: risoluzione <code>3840x2160p</code>, <em>Set GUI resolution limit</em> = Unlimited, riavvia Kodi e controlla che la calibrazione video copra tutto lo schermo.</li><li><strong>KodiPrism</strong>: lascia la dimensione delle foto su <em>auto</em>, poi usa <em>Verifica qualità delle foto (4K)</em> e l'<em>immagine di prova della nitidezza</em> per vederlo funzionare.</li></ol><p><a href="https://github.com/mspinolo/kodiprism#pictures-in-4k">Guida 4K completa (in inglese)</a></p></section>
+<section><h2>Domande</h2>
+<details><summary>KodiPrism è un&#x27;app ufficiale di PhotoPrism?</summary><p>No. È un add-on open source indipendente (GPL-3.0) che usa le API di PhotoPrism. Non è affiliato né approvato da PhotoPrism.</p></details>
+<details><summary>Quali versioni supporta?</summary><p>Kodi 21 &quot;Omega&quot; e le versioni attuali di PhotoPrism (CE e Plus). È sviluppato e provato su LibreELEC 12.2 con un vero server PhotoPrism.</p></details>
+<details><summary>Mostra le foto in 4K?</summary><p>Sì: chiede a PhotoPrism la dimensione adatta allo schermo di Kodi, fino a fit_4096, e include strumenti per verificare che il TV riceva ogni pixel.</p></details>
+<details><summary>Funziona con password per app e autenticazione a due fattori?</summary><p>Sì. La password per app è l&#x27;accesso consigliato e continua a funzionare con la 2FA attiva o se cambi la password dell&#x27;account.</p></details>
+<details><summary>Perché alcune foto in Kodi sembrano spente?</summary><p>Kodi ignora i profili colore. Le foto salvate in Adobe RGB o Display P3 vanno esportate in sRGB; la verifica di KodiPrism dice quante sono.</p></details>
+</section>
+<section><h2>☕ Sostieni il progetto</h2><p>KodiPrism è gratuito e sviluppato nel tempo libero. Se ti piace vedere le tue foto sul TV, un caffè aiuta a mantenerlo: nuove funzioni e aggiornamenti per le nuove versioni di Kodi e PhotoPrism.</p><a class="btn coffee" href="https://buymeacoffee.com/mich12358">☕ Offrimi un caffè</a></section>
+</main>
+<footer class="wrap"><p>KodiPrism è software libero (GPL-3.0). Non affiliato né approvato da PhotoPrism; il nome e il logo PhotoPrism sono marchi del rispettivo titolare.</p><p><a href="https://github.com/mspinolo/kodiprism">GitHub</a> · <a href="https://github.com/mspinolo/kodiprism/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/mspinolo/kodiprism/issues">Issues</a></p></footer>
+</body>
+</html>
