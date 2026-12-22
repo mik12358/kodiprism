@@ -208,7 +208,7 @@ Cloud agent sessions can push branches and open/merge PRs, but `git push origin 
 
 ## 17. The Kodi repository (from 1.3.0) [review]
 - **Format** (cross-checked with the Kodi wiki pages on add-on repositories and common public repositories; the wiki is incomplete and Kodi's source could not be read from the sandbox): the repository add-on declares `xbmc.addon.repository` with a `<dir>` holding `<info compressed="false">…/addons.xml</info>`, `<checksum>…/addons.xml.md5</checksum>` and `<datadir zip="true">…/</datadir>`. Kodi re-reads `addons.xml` when the md5 file changes, then downloads `<datadir>/<id>/<id>-<version>.zip`; artwork listed in `<assets>` is read from `<datadir>/<id>/<asset path>` before installing.
-- **Hosting:** the `repo` branch of this project through `https://raw.githubusercontent.com/mspinolo/kodiprism/repo/`. No GitHub Pages setting needed. raw.githubusercontent.com caches for a few minutes, so a new release may take ~5 min to appear in Kodi.
+- **Hosting:** the `repo` branch of this project through `https://raw.githubusercontent.com/mik12358/kodiprism/repo/`. No GitHub Pages setting needed. raw.githubusercontent.com caches for a few minutes, so a new release may take ~5 min to appear in Kodi.
 - **Pipeline:** `release.yml` creates the release, then calls `repo.yml`, which downloads the newest *released* plugin zip (never an unreleased main), builds the repository add-on from main, runs `tools/build_repo.py` and force-pushes one orphan commit to `repo` (no history to grow). It also attaches `repository.kodiprism-<v>.zip` to the release. A release created with `GITHUB_TOKEN` does not trigger other workflows, hence the direct call (`workflow_call`) instead of an `on: release` trigger.
 - **Not done:** `<hashes>` (per-zip sha256 files). Without it Kodi relies on HTTPS for the zips; add it only after checking the exact file format Kodi expects.
 - **Not yet verified in real Kodi:** first install from the repository, update detection, and whether an add-on first installed from a zip switches to the repository after *Update* from *Install from repository* (Kodi 19+ records an add-on's origin).
@@ -352,3 +352,13 @@ Six configurations of the official image, pictures from `tools/make_4k_photos.py
   matters for slideshows: `CSlideShowPic::Render` scales pictures to `Overscan.right - Overscan.left` (Kodi 21
   source), so a wrong calibration halves every picture even when the interface size is right. Python cannot read
   the calibration, so KodiPrism cannot detect it; README step 2 documents it.
+
+## 20. Account rename and search visibility (2026-12-22)
+- The owner's GitHub account was renamed from `mspinolo` to `mik12358`; the API answers `full_name mik12358/kodiprism`
+  for the old name, and `raw.githubusercontent.com/mspinolo/kodiprism/repo/addons.xml.md5` still answered 200 the
+  same day [verified]. GitHub keeps such redirects only while nobody takes the old name, so the repository add-on
+  1.0.1 uses the new URLs; installed 1.0.0 copies reach it through the redirect and update themselves.
+- Cloud sessions cannot change repository settings (description, topics, homepage, Pages, social preview): the proxy
+  answers "Repository settings writes are not permitted" [verified]. The owner does those by hand.
+- Website: `site/` built by `tools/build_site.py` (do not edit the HTML by hand; `tests/test_site.py` fails if it
+  is stale), images by `tools/render_site.py`, published by `pages.yml` once Pages uses "GitHub Actions" as source.

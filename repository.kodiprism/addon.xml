@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="repository.kodiprism" name="KodiPrism repository" version="1.0.0" provider-name="mspinolo">
+<addon id="repository.kodiprism" name="KodiPrism repository" version="1.0.1" provider-name="mik12358">
   <extension point="xbmc.addon.repository" name="KodiPrism repository">
     <dir>
-      <info compressed="false">https://raw.githubusercontent.com/mspinolo/kodiprism/repo/addons.xml</info>
-      <checksum>https://raw.githubusercontent.com/mspinolo/kodiprism/repo/addons.xml.md5</checksum>
-      <datadir zip="true">https://raw.githubusercontent.com/mspinolo/kodiprism/repo/</datadir>
+      <info compressed="false">https://raw.githubusercontent.com/mik12358/kodiprism/repo/addons.xml</info>
+      <checksum>https://raw.githubusercontent.com/mik12358/kodiprism/repo/addons.xml.md5</checksum>
+      <datadir zip="true">https://raw.githubusercontent.com/mik12358/kodiprism/repo/</datadir>
     </dir>
   </extension>
   <extension point="xbmc.addon.metadata">
@@ -14,8 +14,8 @@
     <description lang="it_IT">Da installare una volta sola: poi Kodi installa KodiPrism da qui e lo aggiorna automaticamente. Non affiliato a PhotoPrism né approvato da PhotoPrism.</description>
     <platform>all</platform>
     <license>GPL-3.0-only</license>
-    <website>https://github.com/mspinolo/kodiprism</website>
-    <source>https://github.com/mspinolo/kodiprism</source>
+    <website>https://github.com/mik12358/kodiprism</website>
+    <source>https://github.com/mik12358/kodiprism</source>
     <assets>
       <icon>icon.png</icon>
       <fanart>fanart.jpg</fanart>

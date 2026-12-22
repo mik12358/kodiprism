@@ -2,6 +2,15 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/). Versions follow `addon.xml`.
 
+## [1.5.3] - 2026-12-22
+### Changed
+- The project's GitHub account is now `mik12358`: every link points to `github.com/mik12358/kodiprism`, and the
+  repository add-on **1.0.1** reads the Kodi repository from `raw.githubusercontent.com/mik12358/kodiprism/repo/`.
+  Installed copies of the repository add-on 1.0.0 still work through GitHub's redirect and update themselves to
+  1.0.1, so nothing needs to be done in Kodi.
+- Website (GitHub Pages, English and Italian), social preview image and descriptive release titles for search
+  engines; no change to what the add-on does.
+
 ## [1.5.2] - 2026-12-08
 ### Fixed
 - The interface size now comes from what Kodi really renders (`xbmcgui.getScreenWidth/Height`, i.e.

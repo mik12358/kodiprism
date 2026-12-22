@@ -12,8 +12,8 @@ import json
 import os
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-BASE = "https://mspinolo.github.io/kodiprism/"
-REPO = "https://github.com/mspinolo/kodiprism"
+BASE = "https://mik12358.github.io/kodiprism/"
+REPO = "https://github.com/mik12358/kodiprism"
 LATEST = REPO + "/releases/latest"
 COFFEE = "https://buymeacoffee.com/mich12358"
 
@@ -184,7 +184,7 @@ def page(code):
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
         "license": "https://www.gnu.org/licenses/gpl-3.0.html", "downloadUrl": LATEST,
         "image": BASE + "og.png", "sameAs": [REPO], "inLanguage": ["en", "it"],
-        "author": {"@type": "Person", "name": "Michele Spinolo", "url": "https://github.com/mspinolo"},
+        "author": {"@type": "Person", "name": "mik12358", "url": "https://github.com/mik12358"},
     }, {
         "@context": "https://schema.org", "@type": "FAQPage",
         "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}

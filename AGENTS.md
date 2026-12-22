@@ -7,11 +7,11 @@ Orientation for any AI agent (or human) picking up this repository. Read this fi
 **KodiPrism** (add-on id `plugin.image.photoprism`): a Kodi 21 "Omega" (Python 3) add-on that browses a self-hosted
 [PhotoPrism](https://www.photoprism.app/) server — albums, folders, moments, calendar, all photos, videos,
 favorites, PhotoPrism query search, slideshow — with password or app-password login and an on-disk cache.
-Owner: Michele (`mspinolo`). Target setup: LibreELEC (Omega) 12.2.1 / Kodi 21 against PhotoPrism CE.
+Owner: Michele (`mik12358`). Target setup: LibreELEC (Omega) 12.2.1 / Kodi 21 against PhotoPrism CE.
 The first version was generated entirely by Claude Opus; the owner made the first commit by hand (the LICENSE).
 
 ## Current status (keep this section honest and up to date)
-- Version **1.5.2** (see `CHANGELOG.md`); repository add-on `repository.kodiprism` 1.0.0. License **GPL-3.0** (`LICENSE`, mirrored in `addon.xml`).
+- Version **1.5.3** (see `CHANGELOG.md`); repository add-on `repository.kodiprism` 1.0.1. License **GPL-3.0** (`LICENSE`, mirrored in `addon.xml`).
 - Verified in automation: unit/integration tests with mocked `xbmc*` modules against a fake PhotoPrism
   server (pytest: `tests/test_*.py`, shared code in `tests/support.py`, state reset in `tests/conftest.py`), offline static
   checks (`tests/test_static.py`), Hypothesis properties, pyflakes, mypy+Kodistubs.
@@ -32,7 +32,7 @@ tests/                     kodi_mocks.py (fake xbmc) · support.py (fake PhotoPr
 tools/                     build_zip.py [folder] (-> dist/, gitignored) · build_repo.py (repo branch content) ·
                            test_zip.py · render_assets.py (assets/*.svg -> icon/fanart) · render_support.py ·
                            build_site.py + render_site.py (website in site/, og image, assets/social-preview.png)
-site/                      the website (GitHub Pages, https://mspinolo.github.io/kodiprism/): generated, committed
+site/                      the website (GitHub Pages, https://mik12358.github.io/kodiprism/): generated, committed
 assets/                    icon.svg, fanart.svg — sources of the generated artwork
 docs/knowledge.md          API facts, Kodi patterns, design decisions, testing recipes, known bugs
 .github/workflows/         ci.yml (every push/PR) · release.yml (tag vX.Y.Z -> GitHub Release with the zip)
