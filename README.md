@@ -21,10 +21,6 @@ a slideshow run, in full 4K if your TV can show it.
 Kodi 21 "Omega" (tested on LibreELEC 12.2), PhotoPrism CE or Plus. Add-on id `plugin.image.photoprism`.
 Website: **[mik12358.github.io/kodiprism](https://mik12358.github.io/kodiprism/)**.
 
-🇮🇹 *In italiano:* KodiPrism è un add-on gratuito di Kodi per PhotoPrism: sfoglia album, cartelle e momenti,
-riscopri le foto con *In questo giorno* e avvia slideshow in 4K della tua libreria self-hosted sul TV. Interfaccia
-in italiano; [pagina in italiano](https://mik12358.github.io/kodiprism/it/).
-
 > ☕ **KodiPrism is free, open source and built in my spare time.** If it brings your photos to the TV, a coffee
 > keeps it maintained and growing: new features, fixes for new Kodi and PhotoPrism releases.
 >
