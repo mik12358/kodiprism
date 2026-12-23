@@ -1,5 +1,6 @@
 # KodiPrism – PhotoPrism add-on for Kodi
 
+[![Website](https://img.shields.io/badge/website-mik12358.github.io%2Fkodiprism-6c5ce7?logo=githubpages&logoColor=white)](https://mik12358.github.io/kodiprism/)
 [![Latest release](https://img.shields.io/github/v/release/mik12358/kodiprism)](https://github.com/mik12358/kodiprism/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-support-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/mich12358)
@@ -7,6 +8,8 @@
 **Your PhotoPrism library on the big screen.** KodiPrism brings the photos and videos of your own
 [PhotoPrism](https://www.photoprism.app/) server to Kodi: sit on the sofa, pick an album with the remote and let
 a slideshow run, in full 4K if your TV can show it.
+
+**[🌐 Visit the website](https://mik12358.github.io/kodiprism/)** · **[⬇️ Download the latest release](https://github.com/mik12358/kodiprism/releases/latest)** · **[📖 4K guide](#pictures-in-4k)**
 
 - **Everything you have in PhotoPrism:** albums, folders, moments, calendar, favorites, videos, all photos.
 - **Rediscover your photos:** *On this day* (the same date in past years), *Random photos*, *Recently added*.
@@ -19,7 +22,6 @@ a slideshow run, in full 4K if your TV can show it.
 - Interface in English, Italian, German, French and Spanish (follows Kodi's language).
 
 Kodi 21 "Omega" (tested on LibreELEC 12.2), PhotoPrism CE or Plus. Add-on id `plugin.image.photoprism`.
-Website: **[mik12358.github.io/kodiprism](https://mik12358.github.io/kodiprism/)**.
 
 > ☕ **KodiPrism is free, open source and built in my spare time.** If it brings your photos to the TV, a coffee
 > keeps it maintained and growing: new features, fixes for new Kodi and PhotoPrism releases.
@@ -159,6 +161,9 @@ Thank you!
   *Actions > Release > Run workflow* publishes a release and updates the Kodi repository.
 - Contributors and AI agents: start with [AGENTS.md](AGENTS.md), then [docs/knowledge.md](docs/knowledge.md)
   (API facts, Kodi behaviour, measurements, design decisions).
+
+## Website
+Overview, install steps and FAQ on one page: **[mik12358.github.io/kodiprism](https://mik12358.github.io/kodiprism/)**.
 
 ## License
 GPL-3.0 ([LICENSE](LICENSE)). KodiPrism is not affiliated with or endorsed by PhotoPrism; the PhotoPrism name and
