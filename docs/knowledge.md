@@ -362,3 +362,13 @@ Six configurations of the official image, pictures from `tools/make_4k_photos.py
   answers "Repository settings writes are not permitted" [verified]. The owner does those by hand.
 - Website: `site/` built by `tools/build_site.py` (do not edit the HTML by hand; `tests/test_site.py` fails if it
   is stale), images by `tools/render_site.py`, published by `pages.yml` once Pages uses "GitHub Actions" as source.
+
+## 21. CI timing (2026-12-23) [verified]
+- Before: one run took about 6 min even for a README change, plus a second run on the push to main. The add-on
+  checker alone took 248 s: it downloads the official add-on lists of every Kodi version once per invocation
+  (`check_addon.get_all_repo_addons()` in its `main()`), and it was invoked twice, after the tests.
+- Now (`ci.yml`): a `changes` job diffs against the PR base (or the previous main commit). Documentation-only changes
+  (README, AGENTS, CHANGELOG, LICENSE, docs/, site/, social preview, FUNDING, site generator and its test) run only
+  the `docs` job (site, static and README tests); everything else runs `test` (3 Pythons) and `package` in parallel,
+  with one checker invocation for both add-ons, pip caching, and cancellation of superseded runs. First full run:
+  135 s instead of about 350 s.

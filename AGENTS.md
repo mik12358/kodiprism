@@ -35,7 +35,7 @@ tools/                     build_zip.py [folder] (-> dist/, gitignored) · build
 site/                      the website (GitHub Pages, https://mik12358.github.io/kodiprism/): generated, committed
 assets/                    icon.svg, fanart.svg — sources of the generated artwork
 docs/knowledge.md          API facts, Kodi patterns, design decisions, testing recipes, known bugs
-.github/workflows/         ci.yml (every push/PR) · release.yml (tag vX.Y.Z -> GitHub Release with the zip)
+.github/workflows/         ci.yml (every push/PR; docs-only changes run just the light `docs` job) · release.yml (tag vX.Y.Z -> GitHub Release with the zip)
                            repo.yml (Kodi repository -> `repo` branch; called by release.yml, also manual)
                            live.yml (real PhotoPrism in Docker; manual + weekly, never blocking; report in annotations)
                            live4k.yml (picture sizes per PhotoPrism configuration; manual)
