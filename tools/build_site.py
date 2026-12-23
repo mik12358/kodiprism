@@ -16,6 +16,7 @@ BASE = "https://mik12358.github.io/kodiprism/"
 REPO = "https://github.com/mik12358/kodiprism"
 LATEST = REPO + "/releases/latest"
 COFFEE = "https://buymeacoffee.com/mich12358"
+GOOGLE_VERIFICATION = "Pa33BE2Lz6oRaT2in3fjYHVmXqNmTx8PDdGaQ8pcxOA"  # Google Search Console ownership (public by design)
 
 T = {
     "en": {
@@ -131,6 +132,7 @@ def page(code):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{desc}">
+<meta name="google-site-verification" content="{gsv}">
 <link rel="canonical" href="{url}">
 <link rel="icon" type="image/png" href="{root}icon.png">
 <meta property="og:type" content="website">
@@ -174,7 +176,7 @@ def page(code):
 </body>
 </html>
 """.format(lang=t["lang"], title=e(t["title"]), desc=e(t["desc"]), url=t["url"], base=BASE, root=root,
-           locale="en_GB", ld=json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"),
+           locale="en_GB", gsv=GOOGLE_VERIFICATION, ld=json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"),
            css=CSS.strip(), tagline=e(t["tagline"]),
            lead=e(t["lead"]), latest=LATEST, cta=e(t["cta"]), repo=REPO, src=e(t["src"]), coffee=COFFEE,
            coffee_t=e(t["coffee"]), features_h=e(t["features_h"]), feats=feats, install_h=e(t["install_h"]),
