@@ -28,6 +28,7 @@ def test_seo_essentials(page, lang):
         assert prop in s, prop
     data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', s, re.S).group(1).replace("<\\/", "</"))
     assert {d["@type"] for d in data} == {"SoftwareApplication", "FAQPage"}
+    assert '<meta name="google-site-verification" content="Pa33BE2Lz6oRaT2in3fjYHVmXqNmTx8PDdGaQ8pcxOA">' in s
     assert "buymeacoffee.com/mich12358" in s and len(re.findall(r"<h1>", s)) == 1
     for img in ("og.png", "icon.png"):
         assert os.path.exists(os.path.join(ROOT, "site", img)), img
