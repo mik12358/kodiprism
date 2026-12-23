@@ -5,8 +5,48 @@ on:
   pull_request:
 permissions:
   contents: read
+# a newer push to the same PR or branch cancels the run still in progress
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
+  changes:
+    # Documentation-only changes (README, docs, website, changelog...) skip the add-on jobs and run the light
+    # "docs" job instead. Anything else, workflows included, runs the full CI.
+    runs-on: ubuntu-24.04
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git diff --name-only "$BASE" HEAD | tee /tmp/changed
+          DOCS='^(README\.md|AGENTS\.md|CHANGELOG\.md|LICENSE|docs/|site/|assets/social-preview\.png|\.github/FUNDING\.yml|tools/build_site\.py|tools/render_site\.py|tests/test_site\.py)'
+          if grep -qvE "$DOCS" /tmp/changed; then echo "code=true" >> "$GITHUB_OUTPUT"; else echo "code=false" >> "$GITHUB_OUTPUT"; fi
+
+  docs:
+    needs: changes
+    if: needs.changes.outputs.code == 'false'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .github/workflows/ci.yml
+      - run: pip install pytest pillow requests hypothesis
+      - name: Website, README and package checks
+        run: python3 -m pytest -q tests/test_site.py tests/test_static.py tests/test_support.py
+
   test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: tests (Python ${{ matrix.python-version }})
     runs-on: ubuntu-24.04   # pinned: it still offers Python 3.8, the oldest interpreter Kodi 21 add-ons may meet
     strategy:
@@ -18,6 +58,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: .github/workflows/ci.yml
       - name: Install tools
         run: pip install requests pillow hypothesis pytest opencv-python-headless
       - name: Tests (source tree)
@@ -26,13 +68,17 @@ jobs:
         run: make test-zip
 
   package:
-    needs: test
-    runs-on: ubuntu-latest
+    # runs next to the tests, not after them: coverage, lint and the add-on checker do not need their result
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .github/workflows/ci.yml
       - name: Install tools
         run: pip install requests pillow hypothesis pytest coverage pyflakes mypy Kodistubs kodi-addon-checker
       - name: Coverage (fails below the threshold in the Makefile)
@@ -44,11 +90,14 @@ jobs:
       - name: Kodi add-on checker (Omega), add-on and repository add-on
         run: |
           mkdir -p /tmp/check && for z in dist/*.zip; do unzip -q "$z" -d /tmp/check; done
-          # the checker downloads the official add-on lists from github.com; a timeout there makes it crash
-          # ('Repository' object has no attribute 'addons'), so each check gets up to 3 attempts
-          check() { for i in 1 2 3; do kodi-addon-checker --branch omega "$1" && return 0; echo "::warning::checker attempt $i on $1 failed"; sleep 20; done; return 1; }
-          check /tmp/check/plugin.image.photoprism
-          check /tmp/check/repository.kodiprism
+          # One run for both add-ons: the checker downloads the official add-on lists of every Kodi version once
+          # per run (that download is most of its time). A timeout there makes it crash ('Repository' object has
+          # no attribute 'addons'), so it gets up to 3 attempts.
+          for i in 1 2 3; do
+            kodi-addon-checker --branch omega /tmp/check/plugin.image.photoprism /tmp/check/repository.kodiprism && exit 0
+            echo "::warning::checker attempt $i failed"; sleep 20
+          done
+          exit 1
       - name: Repository content (what the repo branch would serve)
         run: python3 tools/build_repo.py dist/repo dist/*.zip
       - uses: actions/upload-artifact@v6
