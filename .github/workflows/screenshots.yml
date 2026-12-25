@@ -20,7 +20,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install requests
+      - run: pip install requests pillow
+      - name: Candidate photos (contact sheets for picking)
+        run: cd tools/screenshots && python3 discover_photos.py /tmp/shots/candidates
       - name: Install Kodi
         run: |
           # the team-xbmc PPA has no build for 24.04: Kodi 21 from Flathub
