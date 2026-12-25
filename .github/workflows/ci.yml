@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.8", "3.11", "3.13"]
+        python-version: ["3.8", "3.11", "3.13", "3.14"]  # 3.14: the Python of Kodi 22 "Piers"
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
