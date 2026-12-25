@@ -17,10 +17,13 @@ import urllib.request
 
 API = "https://commons.wikimedia.org/w/api.php"
 UA = {"User-Agent": "KodiPrism-screenshots/1.0 (https://github.com/mik12358/kodiprism)"}
-THEMES = [("Mountains", "mountain"), ("Sea and coast", "beach coast"), ("Cities", "city skyline"),
-          ("Wildlife", "bird"), ("Flowers", "flower"), ("Night sky", "milky way stars")]
-PER_THEME = 5
-CATEGORIES = ("Featured_pictures_on_Wikimedia_Commons", "Quality_images")
+# album title -> Wikidata item the picture must depict (structured data P180), which keeps the themes on topic
+THEMES = [("Mountains", "Q8502"), ("Lakes", "Q23397"), ("Beaches", "Q40080"), ("Waterfalls", "Q34038"),
+          ("Birds", "Q5113"), ("Flowers", "Q506")]
+PER_THEME = 6
+# best first; the last pass (no category) only accepts big pictures
+CATEGORIES = ("incategory:Featured_pictures_on_Wikimedia_Commons", "incategory:Quality_images", "")
+FREE = "haswbstatement:P275=Q6938433|P6216=Q19652"  # licence CC0, or copyright status public domain
 
 
 def get(url):
@@ -43,9 +46,9 @@ def plain(html):
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html or "")).strip()
 
 
-def search(query, cat):
+def search(depicts, cat):
     params = {"action": "query", "format": "json", "generator": "search", "gsrnamespace": "6", "gsrlimit": "50",
-              "gsrsearch": "%s incategory:%s filetype:bitmap haswbstatement:P275=Q6938433|P6216=Q19652" % (query, cat),
+              "gsrsearch": "haswbstatement:P180=%s %s %s filetype:bitmap" % (depicts, FREE, cat),
               "prop": "imageinfo", "iiprop": "url|extmetadata|size|mime", "iiurlwidth": "3840"}
     data = json.loads(get(API + "?" + urllib.parse.urlencode(params)))
     return sorted((data.get("query") or {}).get("pages", {}).values(), key=lambda p: p.get("index", 0))
@@ -58,12 +61,13 @@ def main(out):
         taken = 0
         for cat in CATEGORIES:
             pages = search(query, cat)
-            print(album, cat, len(pages), "candidates")
+            print(album, cat or "(any)", len(pages), "candidates")
             for p in pages:
                 info = (p.get("imageinfo") or [{}])[0]
                 meta = info.get("extmetadata") or {}
                 if (taken >= PER_THEME or p["title"] in seen or info.get("mime") != "image/jpeg" or not free(meta)
-                        or info.get("width", 0) < info.get("height", 1)):  # landscape pictures suit a TV
+                        or info.get("width", 0) < info.get("height", 1) * 1.2  # landscape pictures suit a TV
+                        or (not cat and info.get("width", 0) < 3000)):
                     continue
                 seen.add(p["title"])
                 taken += 1

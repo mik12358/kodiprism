@@ -99,21 +99,25 @@ def main(out, albums_json, *extra):
     first = albums.get("Mountains") or next(iter(albums.values()))
     shot(out, "00-home")
 
-    def open_dir(target, name, views=False):
+    def open_dir(target, name, view=None):
         builtin('ActivateWindow(Pictures,"%s",return)' % target)
         settle()
+        for _ in range(8):  # Estuary's views: WideList, Wall, Shift, InfoWall, ...
+            if not view or state()["Container.Viewmode"] == view:
+                break
+            builtin("Container.NextViewMode")
+            settle(1)
+        settle(3)
         shot(out, name)
-        if views:  # the same listing in Estuary's other views
-            for n in range(1, 4):
-                builtin("Container.NextViewMode")
-                settle(2)
-                shot(out, "%s-view%d" % (name, n))
 
     step("menu", lambda: open_dir(PLUGIN, "01-menu"))
-    step("albums", lambda: open_dir(url(action="albums", type="album"), "02-albums", views=True))
-    step("album", lambda: open_dir(url(action="photos", album=first, title="Mountains"), "03-album", views=True))
+    step("albums", lambda: open_dir(url(action="albums", type="album"), "02-albums", "Wall"))
+    step("albums-list", lambda: open_dir(url(action="albums", type="album"), "02-albums-list", "WideList"))
+    step("album", lambda: open_dir(url(action="photos", album=first, title="Mountains"), "03-album", "Wall"))
+    step("album-infowall", lambda: open_dir(url(action="photos", album=first, title="Mountains"), "03-album-info",
+                                            "InfoWall"))
     step("folders", lambda: open_dir(url(action="albums", type="folder"), "04-folders"))
-    step("calendar", lambda: open_dir(url(action="albums", type="month"), "05-calendar"))
+    step("favorites", lambda: open_dir(url(action="photos", q="favorite:true"), "05-favorites", "Wall"))
 
     def slideshow():
         builtin("RunPlugin(%s)" % url(action="slideshow", album=first, order="oldest"))
@@ -126,8 +130,10 @@ def main(out, albums_json, *extra):
     step("slideshow", slideshow)
 
     def context_menu():
-        builtin('ActivateWindow(Pictures,"%s",return)' % url(action="albums", type="album"))
-        settle()
+        open_dir(url(action="albums", type="album"), "07-context-before", "Wall")
+        for _ in range(2):  # past "Search albums..." to the second album
+            rpc("Input.Right")
+            time.sleep(0.8)
         rpc("Input.ContextMenu")
         time.sleep(3)
         shot(out, "07-context")

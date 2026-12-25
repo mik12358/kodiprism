@@ -59,6 +59,7 @@ jobs:
             <setting id="services.webserverauthentication">false</setting>
             <setting id="lookandfeel.enablerssfeeds">false</setting>
             <setting id="videoscreen.screenmode">DESKTOP</setting>
+            <setting id="filelists.showparentdiritems">false</setting>
           </settings>
           XML
           cat > $K/userdata/addon_data/plugin.image.photoprism/settings.xml <<'XML'
