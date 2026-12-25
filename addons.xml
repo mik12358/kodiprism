@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addons>
+<addon id="plugin.image.photoprism" name="KodiPrism" version="1.6.1" provider-name="mik12358">
+  <requires>
+    <import addon="xbmc.python" version="3.0.1"/>
+    <import addon="script.module.requests" version="2.22.0"/>
+  </requires>
+  <extension point="xbmc.python.pluginsource" library="default.py">
+    <provides>image video</provides>
+  </extension>
+  <extension point="xbmc.service" library="service.py"/>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Your PhotoPrism library on the big screen: albums, slideshows in 4K, videos</summary>
+    <summary lang="it_IT">La tua libreria PhotoPrism sul grande schermo: album, slideshow in 4K, video</summary>
+    <summary lang="de_DE">Deine PhotoPrism-Bibliothek auf dem großen Bildschirm: Alben, Diashows in 4K, Videos</summary>
+    <summary lang="fr_FR">Votre photothèque PhotoPrism sur grand écran : albums, diaporamas en 4K, vidéos</summary>
+    <summary lang="es_ES">Tu biblioteca de PhotoPrism en la pantalla grande: álbumes, presentaciones en 4K, vídeos</summary>
+    <description lang="en_GB">Bring your own PhotoPrism photo library to the TV. Browse albums, folders, moments, the calendar, favorites and videos, rediscover "On this day" and random photos, search with PhotoPrism queries, and run slideshows sized to your screen, up to 4K, with built-in checks that every link from server to TV is really delivering full resolution. Fast thanks to an on-disk cache; logs in with a revocable app password. English, Italian, German, French and Spanish. Enjoying KodiPrism? Support it: https://buymeacoffee.com/mich12358 (Settings &gt; About shows a QR code). Not affiliated with or endorsed by PhotoPrism.</description>
+    <description lang="it_IT">Porta sul TV la tua libreria di foto PhotoPrism. Sfoglia album, cartelle, momenti, calendario, preferiti e video, riscopri "In questo giorno" e le foto casuali, cerca con le query di PhotoPrism e avvia slideshow alla risoluzione del tuo schermo, fino al 4K, con controlli integrati che verificano che ogni anello dal server al TV dia davvero la piena risoluzione. Veloce grazie alla cache su disco; accesso con una password per app revocabile. Italiano, inglese, tedesco, francese e spagnolo. Ti piace KodiPrism? Sostienilo: https://buymeacoffee.com/mich12358 (Impostazioni &gt; Informazioni mostra un codice QR). Non affiliato né approvato da PhotoPrism.</description>
+    <description lang="de_DE">Bring deine eigene PhotoPrism-Fotobibliothek auf den Fernseher. Durchsuche Alben, Ordner, Momente, den Kalender, Favoriten und Videos, entdecke Fotos mit "An diesem Tag" und zufälligen Fotos neu, suche mit PhotoPrism-Abfragen und starte Diashows in der Auflösung deines Bildschirms bis 4K, mit eingebauten Prüfungen, ob jedes Glied vom Server bis zum Fernseher wirklich die volle Auflösung liefert. Schnell dank Festplatten-Cache; Anmeldung mit einem widerrufbaren App-Passwort. Gefällt dir KodiPrism? Unterstütze es: https://buymeacoffee.com/mich12358 (Einstellungen &gt; Info zeigt einen QR-Code). Nicht mit PhotoPrism verbunden oder von PhotoPrism unterstützt.</description>
+    <description lang="fr_FR">Affichez votre propre photothèque PhotoPrism sur le téléviseur. Parcourez les albums, dossiers, moments, le calendrier, les favoris et les vidéos, redécouvrez vos photos avec "Ce jour-là" et les photos au hasard, recherchez avec les requêtes de PhotoPrism et lancez des diaporamas à la résolution de votre écran, jusqu'en 4K, avec des vérifications intégrées qui contrôlent que chaque maillon du serveur au téléviseur fournit vraiment la pleine résolution. Rapide grâce au cache disque ; connexion avec un mot de passe d'application révocable. Vous aimez KodiPrism ? Soutenez-le : https://buymeacoffee.com/mich12358 (Paramètres &gt; À propos affiche un code QR). Non affilié à PhotoPrism ni approuvé par PhotoPrism.</description>
+    <description lang="es_ES">Lleva tu propia biblioteca de fotos de PhotoPrism al televisor. Explora álbumes, carpetas, momentos, el calendario, favoritos y vídeos, redescubre tus fotos con "Tal día como hoy" y las fotos al azar, busca con las consultas de PhotoPrism e inicia presentaciones a la resolución de tu pantalla, hasta 4K, con comprobaciones integradas de que cada eslabón del servidor al televisor entrega de verdad la resolución completa. Rápido gracias a la caché en disco; inicio de sesión con una contraseña de aplicación revocable. ¿Te gusta KodiPrism? Apóyalo: https://buymeacoffee.com/mich12358 (Ajustes &gt; Acerca de muestra un código QR). No está afiliado a PhotoPrism ni respaldado por PhotoPrism.</description>
+    <news>1.6.0: KodiPrism now speaks German, French and Spanish too (it follows Kodi's language). See CHANGELOG.md.</news>
+    <platform>all</platform>
+    <license>GPL-3.0-only</license>
+    <website>https://github.com/mik12358/kodiprism</website>
+    <source>https://github.com/mik12358/kodiprism</source>
+    <assets>
+      <icon>resources/icon.png</icon>
+      <fanart>resources/fanart.jpg</fanart>
+      <screenshot>resources/screenshots/albums.jpg</screenshot>
+      <screenshot>resources/screenshots/album.jpg</screenshot>
+      <screenshot>resources/screenshots/slideshow.jpg</screenshot>
+      <screenshot>resources/screenshots/menu.jpg</screenshot>
+    </assets>
+  </extension>
+</addon>
+<addon id="repository.kodiprism" name="KodiPrism repository" version="1.0.1" provider-name="mik12358">
+  <extension point="xbmc.addon.repository" name="KodiPrism repository">
+    <dir>
+      <info compressed="false">https://raw.githubusercontent.com/mik12358/kodiprism/repo/addons.xml</info>
+      <checksum>https://raw.githubusercontent.com/mik12358/kodiprism/repo/addons.xml.md5</checksum>
+      <datadir zip="true">https://raw.githubusercontent.com/mik12358/kodiprism/repo/</datadir>
+    </dir>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Updates for KodiPrism, the Kodi add-on for PhotoPrism</summary>
+    <summary lang="it_IT">Aggiornamenti di KodiPrism, l'add-on Kodi per PhotoPrism</summary>
+    <description lang="en_GB">Install this once: Kodi then installs KodiPrism from here and keeps it up to date automatically. Not affiliated with or endorsed by PhotoPrism.</description>
+    <description lang="it_IT">Da installare una volta sola: poi Kodi installa KodiPrism da qui e lo aggiorna automaticamente. Non affiliato a PhotoPrism né approvato da PhotoPrism.</description>
+    <platform>all</platform>
+    <license>GPL-3.0-only</license>
+    <website>https://github.com/mik12358/kodiprism</website>
+    <source>https://github.com/mik12358/kodiprism</source>
+    <assets>
+      <icon>icon.png</icon>
+      <fanart>fanart.jpg</fanart>
+    </assets>
+  </extension>
+</addon>
+</addons>
