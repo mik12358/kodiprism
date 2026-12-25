@@ -4,6 +4,11 @@ name: screenshots
 # orphan branch `screenshots-out` (overwritten on every run).
 on:
   workflow_dispatch:
+    inputs:
+      discover:
+        description: "Also make contact sheets of candidate photos"
+        type: boolean
+        default: false
   push:
     branches: ["shots/**"]
 permissions:
@@ -21,7 +26,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests pillow
-      - name: Candidate photos (contact sheets for picking)
+      - name: Candidate photos (contact sheets for picking new ones; only when asked)
+        if: ${{ inputs.discover }}
         run: cd tools/screenshots && python3 discover_photos.py /tmp/shots/candidates
       - name: Install Kodi
         run: |

@@ -96,7 +96,7 @@ def main(out, albums_json, *extra):
             print("enable failed", aid, e)
     time.sleep(5)
     albums = json.load(open(albums_json))
-    first = albums.get("Mountains") or next(iter(albums.values()))
+    first = albums.get("Lakes") or next(iter(albums.values()))
     shot(out, "00-home")
 
     def open_dir(target, name, view=None):
@@ -113,8 +113,8 @@ def main(out, albums_json, *extra):
     step("menu", lambda: open_dir(PLUGIN, "01-menu"))
     step("albums", lambda: open_dir(url(action="albums", type="album"), "02-albums", "Wall"))
     step("albums-list", lambda: open_dir(url(action="albums", type="album"), "02-albums-list", "WideList"))
-    step("album", lambda: open_dir(url(action="photos", album=first, title="Mountains"), "03-album", "Wall"))
-    step("album-infowall", lambda: open_dir(url(action="photos", album=first, title="Mountains"), "03-album-info",
+    step("album", lambda: open_dir(url(action="photos", album=first, title="Lakes"), "03-album", "Wall"))
+    step("album-infowall", lambda: open_dir(url(action="photos", album=first, title="Lakes"), "03-album-info",
                                             "InfoWall"))
     step("folders", lambda: open_dir(url(action="albums", type="folder"), "04-folders"))
     step("favorites", lambda: open_dir(url(action="photos", q="favorite:true"), "05-favorites", "Wall"))
