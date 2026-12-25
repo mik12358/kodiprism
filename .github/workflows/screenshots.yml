@@ -1,20 +1,33 @@
 name: screenshots
-# Real Kodi 21 (Estuary, 1920x1080, software rendering under Xvfb) + real PhotoPrism with free (CC0 / public domain)
-# Wikimedia Commons photos -> screenshots of KodiPrism. Manual only. Result: artifact "screenshots" and the
-# orphan branch `screenshots-out` (overwritten on every run).
+# Real Kodi 21 (Flathub, Estuary, 1920x1080, software rendering under Xvfb) + real PhotoPrism with the CC0 photos of
+# tools/screenshots/photos.json -> screenshots of KodiPrism, committed to the branch it ran on:
+# site/screenshots/ (README + website), the add-on's resources/screenshots/, docs/screenshot-photos.md.
+# Runs only when what the screens show can change: the add-on's code, strings or artwork, or these tools.
+# A commit message with [skip screenshots] skips it. Manual run: Actions > screenshots > Run workflow.
 on:
   workflow_dispatch:
     inputs:
       discover:
-        description: "Also make contact sheets of candidate photos"
+        description: "Also make contact sheets of candidate photos (artifact only)"
         type: boolean
         default: false
   push:
-    branches: ["shots/**"]
+    branches: [main, feat/screenshots]
+    paths:
+      - "plugin.image.photoprism/**"
+      - "!plugin.image.photoprism/addon.xml"
+      - "!plugin.image.photoprism/resources/screenshots/**"
+      - "tools/screenshots/**"
+      - ".github/workflows/screenshots.yml"
 permissions:
   contents: write
+  actions: write
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   shoot:
+    if: ${{ !contains(github.event.head_commit.message, '[skip screenshots]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -28,7 +41,7 @@ jobs:
       - run: pip install requests pillow
       - name: Candidate photos (contact sheets for picking new ones; only when asked)
         if: ${{ inputs.discover }}
-        run: cd tools/screenshots && python3 discover_photos.py /tmp/shots/candidates
+        run: cd tools/screenshots && python3 discover_photos.py /tmp/candidates
       - name: Install Kodi
         run: |
           # the team-xbmc PPA has no build for 24.04: Kodi 21 from Flathub
@@ -96,15 +109,19 @@ jobs:
         if: always()
         with:
           name: screenshots
-          path: /tmp/shots
-      - name: Push to branch screenshots-out
-        if: always()
+          path: |
+            /tmp/shots
+            /tmp/candidates
+          if-no-files-found: ignore
+      - name: Commit the screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          cd /tmp/shots
-          [ -n "$(ls -A)" ] || exit 0
-          git init -q -b screenshots-out
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "Screenshots from run ${{ github.run_id }}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" screenshots-out
+          python3 tools/screenshots/publish.py $OUT
+          git add site/screenshots plugin.image.photoprism/resources/screenshots docs/screenshot-photos.md
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Update screenshots (run ${{ github.run_id }}) [skip screenshots]"
+          git push origin HEAD:${{ github.ref_name }}
+          # a push made with the workflow token starts no workflow: publish the website explicitly
+          if [ "${{ github.ref_name }}" = main ]; then gh workflow run pages.yml --ref main; fi

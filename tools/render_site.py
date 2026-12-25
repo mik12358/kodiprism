@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the website/social images from assets/fanart.svg with the KodiPrism title.
+"""Render the website/social images from assets/fanart.svg (it carries the KodiPrism title).
 
     python3 tools/render_site.py
 
@@ -21,8 +21,6 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 def banner(width, height):
     svg = open(os.path.join(ROOT, "assets", "fanart.svg"), encoding="utf-8").read()
     svg = re.sub(r"<metadata>.*?</metadata>", "", svg, flags=re.S)
-    svg = svg.replace(">PhotoPrism</text>", ">KodiPrism</text>")
-    svg = svg.replace(">Your photos &amp; videos on Kodi</text>", ">PhotoPrism photos &amp; 4K slideshows on Kodi</text>")
     png = cairosvg.svg2png(bytestring=svg.encode("utf-8"), output_width=1920, output_height=1080)
     img = Image.open(io.BytesIO(png)).convert("RGB")
     # crop to the target aspect ratio around the left (text) side, then scale

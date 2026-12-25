@@ -2,6 +2,17 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/). Versions follow `addon.xml`.
 
+## [1.6.1] - 2026-12-25
+### Changed
+- The add-on's background picture (fanart) now says **KodiPrism** instead of PhotoPrism, with the tagline
+  "PhotoPrism photos & 4K slideshows on Kodi"; the provider shown in Kodi is `mik12358` and the fallback
+  User-Agent is `KodiPrism`. Nothing changes in how the add-on works.
+### Added
+- **Screenshots** in Kodi's add-on information (addon.xml `<screenshot>`), in the README and on the website. They
+  come from a real Kodi 21 against a real PhotoPrism with 30 CC0 photos, captured by the new `screenshots`
+  workflow, which runs by itself only when the add-on's code, strings or artwork change. Photo credits:
+  `docs/screenshot-photos.md`.
+
 ## [1.6.0] - 2026-12-22
 ### Added
 - **German, French and Spanish** interface (`resource.language.de_de`, `fr_fr`, `es_es`): every menu, setting,

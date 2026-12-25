@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""After `photoprism index`: one album per theme folder, a few favorites. PP_URL, PP_PASS from the environment."""
+"""After `photoprism index`: photo titles, one album per theme folder, a few favorites. PP_URL, PP_PASS from the environment."""
 import json
 import os
 import sys
@@ -23,6 +23,7 @@ for c in credits:
     p = next((v for k, v in by_path.items() if k.endswith(c["file"])), None)
     if p:
         albums.setdefault(c["album"], []).append(p["UID"])
+        a._req("PUT", "/photos/%s" % p["UID"], body={"Title": c["name"], "TitleSrc": "manual"})
 out = {}
 for title, uids in albums.items():
     alb = a._req("POST", "/albums", body={"Title": title})

@@ -3,7 +3,7 @@
 
     python3 fetch_photos.py <out dir>
 
-photos.json maps album title -> Commons file titles (picked from discover_photos.py's contact sheets: CC0 photos
+photos.json maps album title -> [{file: Commons file title, title: the photo's title in PhotoPrism}] (picked from discover_photos.py's contact sheets: CC0 photos
 uploaded from Unsplash, landscapes, no recognisable people). The licence is checked again on every run; a file
 that is not CC0 or public domain any more is skipped. Writes <out>/<album>/<n>.jpg (3840 px wide) and
 <out>/credits.json (title, author, licence, source page) so README/site can credit them.
@@ -50,10 +50,11 @@ def info(titles):
 
 def main(out):
     credits = []
-    for album, titles in json.load(open(os.path.join(HERE, "photos.json"))).items():
+    for album, items in json.load(open(os.path.join(HERE, "photos.json"))).items():
         os.makedirs(os.path.join(out, album), exist_ok=True)
-        found = info(titles)
-        for n, title in enumerate(titles, 1):
+        found = info([i["file"] for i in items])
+        for n, item in enumerate(items, 1):
+            title = item["file"]
             ii = found.get(title) or {}
             meta = ii.get("extmetadata") or {}
             if not ii.get("url") or not free(meta):
@@ -62,7 +63,8 @@ def main(out):
             name = "%02d.jpg" % n
             with open(os.path.join(out, album, name), "wb") as fh:
                 fh.write(get(ii.get("thumburl") or ii["url"]))
-            credits.append({"album": album, "file": "%s/%s" % (album, name), "title": title.replace("File:", ""),
+            credits.append({"album": album, "file": "%s/%s" % (album, name), "name": item["title"],
+                            "title": title.replace("File:", ""),
                             "author": plain(meta.get("Artist", {}).get("value")),
                             "licence": meta.get("LicenseShortName", {}).get("value"),
                             "source": ii.get("descriptionurl")})
