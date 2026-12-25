@@ -1,0 +1,132 @@
+{
+ "Lakes": [
+  {
+   "file": "File:Arthur Poulin 2016-05-23 (Unsplash).jpg",
+   "title": "Sunset over the lake"
+  },
+  {
+   "file": "File:Hannu Keski-Hakuni 2015 (Unsplash).jpg",
+   "title": "Autumn lake with boats"
+  },
+  {
+   "file": "File:Plantation island on quiet lake (Unsplash).jpg",
+   "title": "Island on a quiet lake"
+  },
+  {
+   "file": "File:Pond over a lake (Unsplash).jpg",
+   "title": "Mountain pond"
+  },
+  {
+   "file": "File:Lake in a mountain valley (Unsplash).jpg",
+   "title": "Lake in a mountain valley"
+  },
+  {
+   "file": "File:Large mountain lake (Unsplash).jpg",
+   "title": "Large mountain lake"
+  }
+ ],
+ "Forests": [
+  {
+   "file": "File:Annie Spratt 2015-02-05 (Unsplash).jpg",
+   "title": "Snowy pine forest"
+  },
+  {
+   "file": "File:Fog descending on a pine forest (Unsplash).jpg",
+   "title": "Fog over a pine forest"
+  },
+  {
+   "file": "File:Beata Ratuszniak 2015 (Unsplash).jpg",
+   "title": "Misty forest steps"
+  },
+  {
+   "file": "File:Forest snow in sun (Unsplash).jpg",
+   "title": "Winter river at dawn"
+  },
+  {
+   "file": "File:Sunrays through the trees (Unsplash).jpg",
+   "title": "Sunrays through the trees"
+  },
+  {
+   "file": "File:Sunset Half Dome Falls (Unsplash).jpg",
+   "title": "Half Dome at sunset"
+  }
+ ],
+ "Waterfalls": [
+  {
+   "file": "File:Peaceful waterfall (Unsplash).jpg",
+   "title": "Peaceful waterfall"
+  },
+  {
+   "file": "File:Patrick Hendry 2016-09-01 (Unsplash NdLplBqacAc).jpg",
+   "title": "Cascading waterfall"
+  },
+  {
+   "file": "File:Blair Fraser 2015-06-08 (Unsplash t81G1Kd9u8E).jpg",
+   "title": "Waterfall in the snow"
+  },
+  {
+   "file": "File:Kaitlin Gentry 2014 (Unsplash).jpg",
+   "title": "Waterfall and footbridge"
+  },
+  {
+   "file": "File:Mossy rock mountain and waterfall (Unsplash).jpg",
+   "title": "Mossy valley waterfall"
+  },
+  {
+   "file": "File:Waterfall in autumn (Unsplash).jpg",
+   "title": "Waterfall in autumn"
+  }
+ ],
+ "Sunsets": [
+  {
+   "file": "File:Matterhorn sunset 2016 (Unsplash).jpg",
+   "title": "Matterhorn at sunset"
+  },
+  {
+   "file": "File:Torii of the Itsukushima Shrine (Unsplash).jpg",
+   "title": "Torii at Itsukushima"
+  },
+  {
+   "file": "File:Venice cityscape sunset. (Unsplash).jpg",
+   "title": "Venice at sunset"
+  },
+  {
+   "file": "File:Tranquil red and pink sunset over water. (Unsplash).jpg",
+   "title": "Pink sunset over the water"
+  },
+  {
+   "file": "File:El Matador State Beach, Malibu (Unsplash).jpg",
+   "title": "El Matador Beach, Malibu"
+  },
+  {
+   "file": "File:Johannes Plenio 2017-05-24 (Unsplash qkfxBc2NQ18).jpg",
+   "title": "Jetty at sunrise"
+  }
+ ],
+ "Deserts": [
+  {
+   "file": "File:Desert (Unsplash).jpg",
+   "title": "Desert dunes"
+  },
+  {
+   "file": "File:Sandscape (Unsplash).jpg",
+   "title": "Dunes at sunset"
+  },
+  {
+   "file": "File:Sea of dunes (Unsplash).jpg",
+   "title": "Sea of dunes"
+  },
+  {
+   "file": "File:Desert Mountain Ridge (Unsplash).jpg",
+   "title": "Desert mountain ridge"
+  },
+  {
+   "file": "File:Riding Toward Adventure (Unsplash).jpg",
+   "title": "Red cliffs"
+  },
+  {
+   "file": "File:A snowy mountain in the desert (Unsplash).jpg",
+   "title": "Snowy mountain in the desert"
+  }
+ ]
+}

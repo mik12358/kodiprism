@@ -23,6 +23,19 @@ a slideshow run, in full 4K if your TV can show it.
 
 Kodi 21 "Omega" (tested on LibreELEC 12.2), PhotoPrism CE or Plus. Add-on id `plugin.image.photoprism`.
 
+## Screenshots
+[![Albums with their covers](site/screenshots/albums.jpg)](site/screenshots/albums.jpg)
+
+| Inside an album | Slideshow | Main menu |
+|---|---|---|
+| [![Inside an album](site/screenshots/album.jpg)](site/screenshots/album.jpg) | [![Slideshow](site/screenshots/slideshow.jpg)](site/screenshots/slideshow.jpg) | [![Main menu](site/screenshots/menu.jpg)](site/screenshots/menu.jpg) |
+| **Check picture quality (4K)** | **Settings** | |
+| [![Check picture quality](site/screenshots/picture-quality.jpg)](site/screenshots/picture-quality.jpg) | [![Settings](site/screenshots/settings.jpg)](site/screenshots/settings.jpg) | |
+
+<sub>Real Kodi 21 (Estuary skin) against a real PhotoPrism, captured automatically by
+[a workflow](.github/workflows/screenshots.yml). Photos: CC0, from Unsplash via Wikimedia Commons
+([credits](docs/screenshot-photos.md)).</sub>
+
 > ☕ **KodiPrism is free, open source and built in my spare time.** If it brings your photos to the TV, a coffee
 > keeps it maintained and growing: new features, fixes for new Kodi and PhotoPrism releases.
 >

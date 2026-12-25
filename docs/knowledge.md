@@ -372,3 +372,29 @@ Six configurations of the official image, pictures from `tools/make_4k_photos.py
   the `docs` job (site, static and README tests); everything else runs `test` (3 Pythons) and `package` in parallel,
   with one checker invocation for both add-ons, pip caching, and cancellation of superseded runs. First full run:
   135 s instead of about 350 s.
+
+## 22. Screenshots pipeline (2026-12-25) [verified]
+`.github/workflows/screenshots.yml` makes the README/website/add-on screenshots from a **real Kodi** against a
+**real PhotoPrism** on a GitHub runner (the sandbox cannot: Docker Hub and most downloads are blocked there).
+- **Kodi:** the team-xbmc PPA has no build for Ubuntu 24.04, so Kodi comes from **Flathub** (`tv.kodi.Kodi`,
+  21.3 on 2026-12-25); its home is `~/.var/app/tv.kodi.Kodi/data`. Runs under `Xvfb :99 1920x1080x24 +GLX` with
+  `LIBGL_ALWAYS_SOFTWARE=1` (llvmpipe) and `KODI_AE_SINK=NULL`, started with `--windowing=x11 -fs`.
+- **Pre-seeded files:** `userdata/guisettings.xml` (web server on 8080 without auth, `filelists.showparentdiritems`
+  false so lists start at the first real item, screen mode DESKTOP) and the add-on's `addon_data/.../settings.xml`
+  (`<settings version="2">`). Add-ons unpacked into `addons/` must be enabled with JSON-RPC
+  `Addons.SetAddonEnabled`; `script.module.requests` and its dependencies come from
+  `mirrors.kodi.tv/addons/omega` (`tools/screenshots/kodi_deps.py`).
+- **Driving:** JSON-RPC has no ExecuteBuiltin, so a tiny helper add-on (`tools/screenshots/script.kpshot`) runs
+  built-ins passed through `Addons.ExecuteAddon` (ActivateWindow, RunPlugin, Container.NextViewMode,
+  Addon.OpenSettings). Waiting = `XBMC.GetInfoBooleans` on busy dialogs/`Container.IsUpdating` plus a few seconds
+  for thumbnails. Estuary's picture views cycle WideList → Wall → Shift → InfoWall; `Container.Viewmode` tells
+  which. Screenshots: ImageMagick `import -window root`.
+- **Photos:** a fixed list (`photos.json`, album → Commons file + display title) of CC0 photos uploaded from Unsplash;
+  picked by eye from `discover_photos.py` contact sheets (search `intitle:Unsplash "<kw>"` +
+  `haswbstatement:P275=Q6938433`). Searching by licence + "depicts" or Featured pictures gave off-topic results
+  (paintings, aircraft, war photos), hence the curated list. The licence is re-checked on every run.
+- **Output:** the workflow commits to the branch it ran on (`publish.py`); a push made with `GITHUB_TOKEN` starts no
+  workflow, so on main it dispatches `pages.yml` itself, and CI does not run on that bot commit.
+  The clock in Estuary's corner differs on every run, so every run produces a commit: that is why it only runs when
+  add-on code/strings/artwork change (paths filter) or by hand.
+- One run takes about 8 minutes (Flathub install ~2, PhotoPrism start+index ~1, Kodi driving ~3).

@@ -1,0 +1,127 @@
+name: screenshots
+# Real Kodi 21 (Flathub, Estuary, 1920x1080, software rendering under Xvfb) + real PhotoPrism with the CC0 photos of
+# tools/screenshots/photos.json -> screenshots of KodiPrism, committed to the branch it ran on:
+# site/screenshots/ (README + website), the add-on's resources/screenshots/, docs/screenshot-photos.md.
+# Runs only when what the screens show can change: the add-on's code, strings or artwork, or these tools.
+# A commit message with [skip screenshots] skips it. Manual run: Actions > screenshots > Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      discover:
+        description: "Also make contact sheets of candidate photos (artifact only)"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - "plugin.image.photoprism/**"
+      - "!plugin.image.photoprism/addon.xml"
+      - "!plugin.image.photoprism/resources/screenshots/**"
+      - "tools/screenshots/**"
+      - ".github/workflows/screenshots.yml"
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  shoot:
+    if: ${{ !contains(github.event.head_commit.message, '[skip screenshots]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      DISPLAY: ":99"
+      OUT: /tmp/shots
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install requests pillow
+      - name: Candidate photos (contact sheets for picking new ones; only when asked)
+        if: ${{ inputs.discover }}
+        run: cd tools/screenshots && python3 discover_photos.py /tmp/candidates
+      - name: Install Kodi
+        run: |
+          # the team-xbmc PPA has no build for 24.04: Kodi 21 from Flathub
+          sudo apt-get update -q > /dev/null
+          sudo apt-get install -y -q flatpak xvfb imagemagick mesa-utils > /dev/null
+          sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          sudo flatpak install -y --noninteractive flathub tv.kodi.Kodi > /dev/null
+          flatpak info tv.kodi.Kodi | grep -E "Version|Runtime"
+      - name: Photos (CC0 / public domain)
+        run: python3 tools/screenshots/fetch_photos.py /tmp/pp/originals
+      - name: Start PhotoPrism
+        run: |
+          mkdir -p /tmp/pp/storage
+          docker run -d --name pp -p 2342:2342 \
+            -e PHOTOPRISM_ADMIN_USER=admin -e PHOTOPRISM_ADMIN_PASSWORD=ci-test-password-1 \
+            -e PHOTOPRISM_SITE_URL=http://127.0.0.1:2342/ -e PHOTOPRISM_DEFAULT_LOCALE=en \
+            -e PHOTOPRISM_DISABLE_TENSORFLOW=true -e PHOTOPRISM_DISABLE_FACES=true -e PHOTOPRISM_DISABLE_CLASSIFICATION=true \
+            -v /tmp/pp/originals:/photoprism/originals -v /tmp/pp/storage:/photoprism/storage photoprism/photoprism:latest
+          for i in $(seq 1 90); do
+            if curl -sf http://127.0.0.1:2342/api/v1/status > /dev/null; then echo "ready after $i tries"; break; fi
+            sleep 3
+          done
+          docker exec pp photoprism index
+          docker exec pp photoprism moments || true
+          PP_PASS=ci-test-password-1 python3 tools/screenshots/seed_photoprism.py /tmp/pp/originals/credits.json /tmp/albums.json
+      - name: Prepare Kodi
+        run: |
+          K=$HOME/.var/app/tv.kodi.Kodi/data
+          mkdir -p $K/addons $K/userdata/addon_data/plugin.image.photoprism $OUT
+          cp -r plugin.image.photoprism tools/screenshots/script.kpshot $K/addons/
+          python3 tools/screenshots/kodi_deps.py plugin.image.photoprism/addon.xml $K | tee /tmp/deps.txt
+          cat > $K/userdata/guisettings.xml <<'XML'
+          <settings version="2">
+            <setting id="services.webserver">true</setting>
+            <setting id="services.webserverport">8080</setting>
+            <setting id="services.webserverauthentication">false</setting>
+            <setting id="lookandfeel.enablerssfeeds">false</setting>
+            <setting id="videoscreen.screenmode">DESKTOP</setting>
+            <setting id="filelists.showparentdiritems">false</setting>
+          </settings>
+          XML
+          cat > $K/userdata/addon_data/plugin.image.photoprism/settings.xml <<'XML'
+          <settings version="2">
+            <setting id="server_url">http://127.0.0.1:2342</setting>
+            <setting id="auth_mode">0</setting>
+            <setting id="username">admin</setting>
+            <setting id="password">ci-test-password-1</setting>
+          </settings>
+          XML
+      - name: Run Kodi and take screenshots
+        run: |
+          Xvfb :99 -screen 0 1920x1080x24 +extension GLX +render -noreset > /tmp/xvfb.log 2>&1 &
+          sleep 3
+          glxinfo -B | grep -i -E "renderer|version" || true
+          flatpak run --env=LIBGL_ALWAYS_SOFTWARE=1 --env=KODI_AE_SINK=NULL tv.kodi.Kodi --windowing=x11 -fs > /tmp/kodi-stdout.log 2>&1 &
+          python3 tools/screenshots/drive_kodi.py $OUT /tmp/albums.json $(cat /tmp/deps.txt)
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p $OUT
+          cp $HOME/.var/app/tv.kodi.Kodi/data/temp/kodi.log $OUT/ 2>/dev/null || true
+          cp /tmp/kodi-stdout.log /tmp/pp/originals/credits.json $OUT/ 2>/dev/null || true
+          ls -la $OUT
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: |
+            /tmp/shots
+            /tmp/candidates
+          if-no-files-found: ignore
+      - name: Commit the screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/screenshots/publish.py $OUT
+          git add site/screenshots plugin.image.photoprism/resources/screenshots docs/screenshot-photos.md
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Update screenshots (run ${{ github.run_id }}) [skip screenshots]"
+          git push origin HEAD:${{ github.ref_name }}
+          # a push made with the workflow token starts no workflow: publish the website explicitly
+          if [ "${{ github.ref_name }}" = main ]; then gh workflow run pages.yml --ref main; fi

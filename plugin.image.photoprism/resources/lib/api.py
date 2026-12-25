@@ -90,7 +90,7 @@ class PhotoPrism(object):
         self.timeout = timeout
         self.verify = verify
         self.log = log or _NullLog()
-        self.user_agent = user_agent or "Kodi-PhotoPrism"
+        self.user_agent = user_agent or "KodiPrism"
         self.http = session or requests.Session()
         self.token = None
         self.preview_token = "public"
