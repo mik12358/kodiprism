@@ -11,6 +11,11 @@ on:
         description: "Also make contact sheets of candidate photos (artifact only)"
         type: boolean
         default: false
+      kodi:
+        description: "Kodi to run: stable (Flathub) or beta (Flathub beta, e.g. 22 Piers RC) - beta never commits"
+        type: choice
+        options: [stable, beta]
+        default: stable
   push:
     branches: [main]
     paths:
@@ -33,6 +38,7 @@ jobs:
     env:
       DISPLAY: ":99"
       OUT: /tmp/shots
+      KODI_REF: ${{ inputs.kodi == 'beta' && 'tv.kodi.Kodi//beta' || 'tv.kodi.Kodi//stable' }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -48,8 +54,18 @@ jobs:
           sudo apt-get update -q > /dev/null
           sudo apt-get install -y -q flatpak xvfb imagemagick mesa-utils > /dev/null
           sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          sudo flatpak install -y --noninteractive flathub tv.kodi.Kodi > /dev/null
-          flatpak info tv.kodi.Kodi | grep -E "Version|Runtime"
+          if [ "$KODI_REF" = "tv.kodi.Kodi//beta" ]; then
+            sudo flatpak remote-add --if-not-exists flathub-beta https://flathub.org/beta-repo/flathub-beta.flatpakrepo
+            sudo flatpak install -y --noninteractive flathub-beta $KODI_REF > /dev/null
+          else
+            sudo flatpak install -y --noninteractive flathub $KODI_REF > /dev/null
+          fi
+          flatpak info $KODI_REF | grep -E "Version|Runtime"
+      - name: Add-on checker for Kodi 22 (piers)
+        if: ${{ inputs.kodi == 'beta' }}
+        run: |
+          pip install -q kodi-addon-checker
+          kodi-addon-checker --branch piers plugin.image.photoprism || echo "::warning title=kodi-addon-checker piers::see the log above"
       - name: Photos (CC0 / public domain)
         run: python3 tools/screenshots/fetch_photos.py /tmp/pp/originals
       - name: Start PhotoPrism
@@ -96,7 +112,7 @@ jobs:
           Xvfb :99 -screen 0 1920x1080x24 +extension GLX +render -noreset > /tmp/xvfb.log 2>&1 &
           sleep 3
           glxinfo -B | grep -i -E "renderer|version" || true
-          flatpak run --env=LIBGL_ALWAYS_SOFTWARE=1 --env=KODI_AE_SINK=NULL tv.kodi.Kodi --windowing=x11 -fs > /tmp/kodi-stdout.log 2>&1 &
+          flatpak run --env=LIBGL_ALWAYS_SOFTWARE=1 --env=KODI_AE_SINK=NULL $KODI_REF --windowing=x11 -fs > /tmp/kodi-stdout.log 2>&1 &
           python3 tools/screenshots/drive_kodi.py $OUT /tmp/albums.json $(cat /tmp/deps.txt)
       - name: Collect
         if: always()
@@ -105,6 +121,11 @@ jobs:
           cp $HOME/.var/app/tv.kodi.Kodi/data/temp/kodi.log $OUT/ 2>/dev/null || true
           cp /tmp/kodi-stdout.log /tmp/pp/originals/credits.json $OUT/ 2>/dev/null || true
           ls -la $OUT
+      - name: Add-on problems in kodi.log (errors, tracebacks, deprecations)
+        if: always()
+        run: |
+          grep -n -i -E "error|traceback|deprecat|warning.*(photoprism|kodiprism)" $OUT/kodi.log | grep -v -i "CRemoteControl\|AudioEngine\|ActiveAE\|PulseAudio\|ALSA\|libEGL\|udev\|CDBusUtil\|LIRC" | head -80 || echo "nothing found"
+          python3 tools/screenshots/kodi_log_report.py $OUT/kodi.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -114,6 +135,7 @@ jobs:
             /tmp/candidates
           if-no-files-found: ignore
       - name: Commit the screenshots
+        if: ${{ inputs.kodi != 'beta' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
