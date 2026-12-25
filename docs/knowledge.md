@@ -398,3 +398,15 @@ Six configurations of the official image, pictures from `tools/make_4k_photos.py
   The clock in Estuary's corner differs on every run, so every run produces a commit: that is why it only runs when
   add-on code/strings/artwork change (paths filter) or by hand.
 - One run takes about 8 minutes (Flathub install ~2, PhotoPrism start+index ~1, Kodi driving ~3).
+
+## 23. Kodi 22 "Piers" (2026-12-25) [verified]
+- Flathub beta carries Kodi 22: `tv.kodi.Kodi//beta` = **22.0 RC2** (log: `22.0-RC2 (21.90.902) Git:20261206`),
+  runtime org.freedesktop.Platform 26.08. Run it with *Actions > screenshots > Run workflow*, `kodi: beta`
+  (never commits; screenshots only in the artifact).
+- KodiPrism 1.6.1 unchanged on Kodi 22 RC2: every step of `drive_kodi.py` reached its window (menu, albums in Wall
+  and list, album, folders, favorites, slideshow, context menu, settings, picture quality check, test picture,
+  support), and `kodi_log_report.py` found 0 add-on errors, 0 tracebacks, 0 deprecation warnings.
+- `kodi-addon-checker --branch piers`: no problems, one warning "For piers it is advised to set xbmc.python version
+  to 3.1.1". Kept at 3.0.1 on purpose: Kodi 21 provides 3.0.1, so requiring 3.1.1 would make the add-on
+  uninstallable on Omega; Kodi 22 still accepts 3.0.1 add-ons.
+- CI also runs the tests on Python 3.14 (Kodi 22's Python per the beta announcements).

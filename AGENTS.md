@@ -19,6 +19,8 @@ The first version was generated entirely by Claude Opus; the owner made the firs
   PhotoPrism Docker container (needs `PP_PASS`, `PP_APP`, `PP_URL`).
 - **Real Kodi:** the owner confirmed 1.2.2 on LibreELEC/Kodi 21 "works as expected": album covers show and loading
   is fast (2026-11-27). Installing/updating through the Kodi repository (1.3.0) is not yet confirmed in real Kodi.
+- **Kodi 22 "Piers" RC2** (Flathub beta, 2026-12-25): KodiPrism 1.6.1 runs with no add-on errors in the screenshots
+  workflow (`kodi: beta`); see knowledge.md §23.
 - `kodi-addon-checker` needs internet (it downloads the official add-on list), so it runs in CI
   (`.github/workflows/ci.yml`), not in offline sandboxes. Check the CI result before claiming it passes.
 
