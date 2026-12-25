@@ -1,0 +1,98 @@
+name: screenshots
+# Real Kodi 21 (Estuary, 1920x1080, software rendering under Xvfb) + real PhotoPrism with free (CC0 / public domain)
+# Wikimedia Commons photos -> screenshots of KodiPrism. Manual only. Result: artifact "screenshots" and the
+# orphan branch `screenshots-out` (overwritten on every run).
+on:
+  workflow_dispatch:
+  push:
+    branches: ["shots/**"]
+permissions:
+  contents: write
+jobs:
+  shoot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      DISPLAY: ":99"
+      OUT: /tmp/shots
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Install Kodi
+        run: |
+          sudo add-apt-repository -y ppa:team-xbmc/ppa > /dev/null
+          sudo apt-get update -q > /dev/null
+          sudo apt-get install -y -q kodi xvfb imagemagick mesa-utils libgl1-mesa-dri > /dev/null
+          apt-cache policy kodi | head -3
+      - name: Photos (CC0 / public domain)
+        run: python3 tools/screenshots/fetch_photos.py /tmp/pp/originals
+      - name: Start PhotoPrism
+        run: |
+          mkdir -p /tmp/pp/storage
+          docker run -d --name pp -p 2342:2342 \
+            -e PHOTOPRISM_ADMIN_USER=admin -e PHOTOPRISM_ADMIN_PASSWORD=ci-test-password-1 \
+            -e PHOTOPRISM_SITE_URL=http://127.0.0.1:2342/ -e PHOTOPRISM_DEFAULT_LOCALE=en \
+            -e PHOTOPRISM_DISABLE_TENSORFLOW=true -e PHOTOPRISM_DISABLE_FACES=true -e PHOTOPRISM_DISABLE_CLASSIFICATION=true \
+            -v /tmp/pp/originals:/photoprism/originals -v /tmp/pp/storage:/photoprism/storage photoprism/photoprism:latest
+          for i in $(seq 1 90); do
+            if curl -sf http://127.0.0.1:2342/api/v1/status > /dev/null; then echo "ready after $i tries"; break; fi
+            sleep 3
+          done
+          docker exec pp photoprism index
+          docker exec pp photoprism moments || true
+          PP_PASS=ci-test-password-1 python3 tools/screenshots/seed_photoprism.py /tmp/pp/originals/credits.json /tmp/albums.json
+      - name: Prepare Kodi
+        run: |
+          K=$HOME/.kodi
+          mkdir -p $K/addons $K/userdata/addon_data/plugin.image.photoprism $OUT
+          cp -r plugin.image.photoprism tools/screenshots/script.kpshot $K/addons/
+          python3 tools/screenshots/kodi_deps.py plugin.image.photoprism/addon.xml $K | tee /tmp/deps.txt
+          cat > $K/userdata/guisettings.xml <<'XML'
+          <settings version="2">
+            <setting id="services.webserver">true</setting>
+            <setting id="services.webserverport">8080</setting>
+            <setting id="services.webserverauthentication">false</setting>
+            <setting id="lookandfeel.enablerssfeeds">false</setting>
+            <setting id="videoscreen.screenmode">DESKTOP</setting>
+          </settings>
+          XML
+          cat > $K/userdata/addon_data/plugin.image.photoprism/settings.xml <<'XML'
+          <settings version="2">
+            <setting id="server_url">http://127.0.0.1:2342</setting>
+            <setting id="auth_mode">0</setting>
+            <setting id="username">admin</setting>
+            <setting id="password">ci-test-password-1</setting>
+          </settings>
+          XML
+      - name: Run Kodi and take screenshots
+        run: |
+          Xvfb :99 -screen 0 1920x1080x24 +extension GLX +render -noreset > /tmp/xvfb.log 2>&1 &
+          sleep 3
+          glxinfo -B | grep -i -E "renderer|version" || true
+          LIBGL_ALWAYS_SOFTWARE=1 KODI_AE_SINK=NULL kodi --windowing=x11 -fs > /tmp/kodi-stdout.log 2>&1 &
+          python3 tools/screenshots/drive_kodi.py $OUT /tmp/albums.json $(cat /tmp/deps.txt)
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p $OUT
+          cp $HOME/.kodi/temp/kodi.log $OUT/ 2>/dev/null || true
+          cp /tmp/kodi-stdout.log /tmp/pp/originals/credits.json $OUT/ 2>/dev/null || true
+          ls -la $OUT
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: /tmp/shots
+      - name: Push to branch screenshots-out
+        if: always()
+        run: |
+          cd /tmp/shots
+          git init -q -b screenshots-out
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Screenshots from run ${{ github.run_id }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" screenshots-out
