@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [main, feat/screenshots]
+    branches: [main]
     paths:
       - "plugin.image.photoprism/**"
       - "!plugin.image.photoprism/addon.xml"
