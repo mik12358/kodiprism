@@ -42,6 +42,7 @@ docs/knowledge.md          API facts, Kodi patterns, design decisions, testing r
 .github/workflows/         ci.yml (every push/PR; docs-only changes run just the light `docs` job) · release.yml (tag vX.Y.Z -> GitHub Release with the zip)
                            repo.yml (Kodi repository -> `repo` branch; called by release.yml, also manual)
                            live.yml (real PhotoPrism in Docker; manual + weekly, never blocking; report in annotations)
+                           live-immich.yml (real Immich 4/3/2 + real Kodi: tests/live_immich.py; manual; knowledge.md §24)
                            live4k.yml (picture sizes per PhotoPrism configuration; manual)
                            pages.yml (publishes site/ to GitHub Pages on changes to site/)
                            screenshots.yml (real Kodi 21 + PhotoPrism -> site/screenshots, add-on screenshots,
