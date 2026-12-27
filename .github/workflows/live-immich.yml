@@ -38,7 +38,10 @@ jobs:
           B=https://raw.githubusercontent.com/immich-app/immich/${{ matrix.version }}/docker
           curl -sfL $B/docker-compose.yml -o docker-compose.yml && curl -sfL $B/example.env -o .env
           sed -i 's/^IMMICH_VERSION=.*/IMMICH_VERSION=${{ matrix.version }}/' .env
-          docker compose up -d --quiet-pull immich-server redis database
+          for i in 1 2 3 4 5 6; do  # the registry sometimes answers "toomanyrequests"
+            docker compose pull -q immich-server redis database && break; sleep $((i * 10))
+          done
+          docker compose up -d immich-server redis database
           docker compose ps
       - name: Probe the API
         run: python3 tests/live_immich.py /tmp/work $([ -d /tmp/photos ] && echo /tmp/photos)
