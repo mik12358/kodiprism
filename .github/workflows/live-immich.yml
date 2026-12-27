@@ -1,0 +1,94 @@
+name: live-immich
+# What does a REAL Immich offer, and can Kodi load its pictures? (tests/live_immich.py, tools/immich_kodi_probe.py)
+# Phase 0 of the Immich add-on. Manual, plus pushes to probe/** branches; never blocks anything.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["probe/**"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: Immich ${{ matrix.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: v4.0.0
+            kodi: true
+          - version: v3.4.0
+            kodi: false
+          - version: v2.7.0
+            kodi: false
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests pillow piexif pillow-heif
+      - run: sudo apt-get update -q > /dev/null; sudo apt-get install -y -q ffmpeg > /dev/null
+      - name: Photos (CC0)
+        if: ${{ matrix.kodi }}
+        run: python3 tools/screenshots/fetch_photos.py /tmp/photos | tail -1
+      - name: Start Immich (its own compose file, without machine learning)
+        run: |
+          mkdir -p /tmp/immich && cd /tmp/immich
+          B=https://raw.githubusercontent.com/immich-app/immich/${{ matrix.version }}/docker
+          curl -sfL $B/docker-compose.yml -o docker-compose.yml && curl -sfL $B/example.env -o .env
+          sed -i 's/^IMMICH_VERSION=.*/IMMICH_VERSION=${{ matrix.version }}/' .env
+          for i in 1 2 3 4 5 6; do  # the registry sometimes answers "toomanyrequests"
+            docker compose pull -q immich-server redis database && break; sleep $((i * 10))
+          done
+          docker compose up -d immich-server redis database
+          docker compose ps
+      - name: Probe the API
+        run: python3 tests/live_immich.py /tmp/work $([ -d /tmp/photos ] && echo /tmp/photos)
+      - name: Probe with a real Kodi
+        if: ${{ matrix.kodi }}
+        env:
+          DISPLAY: ":99"
+        run: |
+          sudo apt-get install -y -q flatpak xvfb imagemagick > /dev/null
+          sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          sudo flatpak install -y --noninteractive flathub tv.kodi.Kodi > /dev/null
+          K=$HOME/.var/app/tv.kodi.Kodi/data; mkdir -p $K/userdata $K/addons/plugin.image.immichprobe
+          cp -r tools/screenshots/script.kpshot $K/addons/
+          cat > $K/addons/plugin.image.immichprobe/addon.xml <<'XML'
+          <addon id="plugin.image.immichprobe" name="probe" version="1.0.0" provider-name="ci">
+            <requires><import addon="xbmc.python" version="3.0.1"/></requires>
+            <extension point="xbmc.python.pluginsource" library="default.py"><provides>image</provides></extension>
+            <extension point="xbmc.addon.metadata"><summary lang="en_GB">probe</summary><platform>all</platform></extension>
+          </addon>
+          XML
+          cat > $K/addons/plugin.image.immichprobe/default.py <<'PY'
+          import json, os, sys
+          import xbmcgui, xbmcplugin
+          h = int(sys.argv[1])
+          for label, url, thumb in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "items.json"))):
+              li = xbmcgui.ListItem(label)
+              li.setMimeType("image/jpeg")
+              li.setContentLookup(False)
+              li.setArt({"thumb": thumb, "icon": thumb})
+              li.setInfo("pictures", {"title": label})
+              xbmcplugin.addDirectoryItem(h, url, li, False)
+          xbmcplugin.setContent(h, "images")
+          xbmcplugin.endOfDirectory(h)
+          PY
+          cat > $K/userdata/guisettings.xml <<'XML'
+          <settings version="2">
+            <setting id="services.webserver">true</setting>
+            <setting id="services.webserverport">8080</setting>
+            <setting id="services.webserverauthentication">false</setting>
+          </settings>
+          XML
+          Xvfb :99 -screen 0 1920x1080x24 +extension GLX +render -noreset > /dev/null 2>&1 &
+          sleep 3
+          flatpak run --env=LIBGL_ALWAYS_SOFTWARE=1 --env=KODI_AE_SINK=NULL tv.kodi.Kodi --windowing=x11 -fs > /dev/null 2>&1 &
+          python3 tools/immich_kodi_probe.py /tmp/work/state.json $K/addons/plugin.image.immichprobe/items.json
+          echo "--- kodi.log"
+          grep -i -E "error|heif|heic|webp|unable|failed" $K/temp/kodi.log | sed -E 's/x-api-key=[A-Za-z0-9]+/x-api-key=***/g' | grep -v ActiveAE | tail -30
+      - name: Server log on failure
+        if: failure()
+        run: cd /tmp/immich && docker compose ps -a && docker compose logs --tail 60

@@ -410,3 +410,30 @@ Six configurations of the official image, pictures from `tools/make_4k_photos.py
   to 3.1.1". Kept at 3.0.1 on purpose: Kodi 21 provides 3.0.1, so requiring 3.1.1 would make the add-on
   uninstallable on Omega; Kodi 22 still accepts 3.0.1 add-ons.
 - CI also runs the tests on Python 3.14 (Kodi 22's Python per the beta announcements).
+
+## 24. Immich: what a real server offers (phase 0, 2026-12-27) [verified]
+`tests/live_immich.py` + `tools/immich_kodi_probe.py`, run by `.github/workflows/live-immich.yml` against Immich
+**4.0.0, 3.4.0 and 2.7.0** (each with its own compose file, no machine learning) and a real Kodi 21.3.
+- **Login:** API key in the `x-api-key` header. A read-only key is enough: `user.read server.about asset.read
+  asset.view asset.download album.read memory.read person.read folder.read tag.read`; writes answer 403 with the name
+  of the missing permission, a wrong key 401. `?apiKey=` in the URL also works but would end up in logs: use the header.
+- **Kodi:** `URL|x-api-key=KEY` reaches list thumbnails (WebP), slideshow and video, also across Immich's 302.
+  The key is then part of the item URL, so it must be masked in every log.
+- **Sizes (default settings):** `thumbnail` = 360 px short side WebP (250 before v4); `preview` = 1440 px **short
+  side** JPEG (16:9: 2560x1440); `fullsize` = 302 to the original for JPEG, but for HEIC it falls back to the
+  **preview** unless the admin enables full-size images; `original` = the file as uploaded.
+- **4K:** JPEG originals work out of the box (Kodi slideshow reported `3840 x 2160`). HEIC needs an admin to enable
+  full-size images, or to set the preview size to **2160** (16:9 becomes exactly 3840x2160), then regenerate
+  thumbnails. A preview of 2160 is also about 4-10 times lighter than the originals.
+- **Listings:** `POST /search/metadata` serves albums (`albumIds`), favorites, videos, months (`takenAfter/Before`),
+  city, person, file name; `order` asc/desc; pages up to 1000; `nextPage` null at the end. `POST /search/random`.
+  Album list has `startDate/endDate` and a cover id. Unknown body fields are silently ignored.
+- **Recently added:** `/timeline/buckets` and `/timeline/bucket` with `orderBy=createdAt` (3.4 and 4.0; ignored by 2.7).
+- **On this day:** `GET /memories?for=YYYY-MM-DD` (memories are created by a nightly job).
+- **Folders:** `/view/folder/unique-paths` + `/view/folder?path=`. Uploaded libraries give meaningless id folders
+  (`/data/upload/<user>/00/59`); useful only with external libraries or a storage template.
+- **Smart search** answers 500 when machine learning is off, even if `/server/features` says `smartSearch: true`.
+- **Version differences:** `duration` is `"00:00:06.000"` in 2.7 and milliseconds from 3.x; search `total` is gone
+  in 4.0. Everything else used here is the same in the three versions. Read fields with `.get()`.
+- **Existing add-ons:** `plugin.video.immich` (vladd11, last commit 2026-02; and vfilatov, very active, 1.0.4 on
+  2026-12-25) and `plugin.image.immich` (alessandro-zanni, titled "Immich for Kodi", 0.1.3 of 2026-09-12). Do not reuse those ids or that name.
