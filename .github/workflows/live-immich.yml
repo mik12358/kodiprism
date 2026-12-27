@@ -50,10 +50,32 @@ jobs:
         env:
           DISPLAY: ":99"
         run: |
-          sudo apt-get install -y -q flatpak xvfb > /dev/null
+          sudo apt-get install -y -q flatpak xvfb imagemagick > /dev/null
           sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           sudo flatpak install -y --noninteractive flathub tv.kodi.Kodi > /dev/null
-          K=$HOME/.var/app/tv.kodi.Kodi/data; mkdir -p $K/userdata
+          K=$HOME/.var/app/tv.kodi.Kodi/data; mkdir -p $K/userdata $K/addons/plugin.image.immichprobe
+          cp -r tools/screenshots/script.kpshot $K/addons/
+          cat > $K/addons/plugin.image.immichprobe/addon.xml <<'XML'
+          <addon id="plugin.image.immichprobe" name="probe" version="1.0.0" provider-name="ci">
+            <requires><import addon="xbmc.python" version="3.0.1"/></requires>
+            <extension point="xbmc.python.pluginsource" library="default.py"><provides>image</provides></extension>
+            <extension point="xbmc.addon.metadata"><summary lang="en_GB">probe</summary><platform>all</platform></extension>
+          </addon>
+          XML
+          cat > $K/addons/plugin.image.immichprobe/default.py <<'PY'
+          import json, os, sys
+          import xbmcgui, xbmcplugin
+          h = int(sys.argv[1])
+          for label, url, thumb in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "items.json"))):
+              li = xbmcgui.ListItem(label)
+              li.setMimeType("image/jpeg")
+              li.setContentLookup(False)
+              li.setArt({"thumb": thumb, "icon": thumb})
+              li.setInfo("pictures", {"title": label})
+              xbmcplugin.addDirectoryItem(h, url, li, False)
+          xbmcplugin.setContent(h, "images")
+          xbmcplugin.endOfDirectory(h)
+          PY
           cat > $K/userdata/guisettings.xml <<'XML'
           <settings version="2">
             <setting id="services.webserver">true</setting>
@@ -64,9 +86,9 @@ jobs:
           Xvfb :99 -screen 0 1920x1080x24 +extension GLX +render -noreset > /dev/null 2>&1 &
           sleep 3
           flatpak run --env=LIBGL_ALWAYS_SOFTWARE=1 --env=KODI_AE_SINK=NULL tv.kodi.Kodi --windowing=x11 -fs > /dev/null 2>&1 &
-          python3 tools/immich_kodi_probe.py /tmp/work/state.json
+          python3 tools/immich_kodi_probe.py /tmp/work/state.json $K/addons/plugin.image.immichprobe/items.json
           echo "--- kodi.log"
-          grep -i -E "error|heif|heic|webp|unable|failed" $K/temp/kodi.log | sed -E 's/x-api-key=[A-Za-z0-9]+/x-api-key=***/g' | tail -30
+          grep -i -E "error|heif|heic|webp|unable|failed" $K/temp/kodi.log | sed -E 's/x-api-key=[A-Za-z0-9]+/x-api-key=***/g' | grep -v ActiveAE | tail -30
       - name: Server log on failure
         if: failure()
         run: cd /tmp/immich && docker compose ps -a && docker compose logs --tail 60

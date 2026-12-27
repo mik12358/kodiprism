@@ -242,9 +242,9 @@ def main(work, photos=None):
             return [i["originalFileName"] for i in ok("POST", "/search/metadata", headers=ro, json=body)["assets"]["items"]]
         say("favorites", names({"isFavorite": True, "size": 50}))
         say("videos", names({"type": "VIDEO", "size": 50}))
-        for by in ("fileCreatedAt", "createdAt"):
-            r = call("POST", "/search/metadata", headers=ro, json={"size": 3, "order": "desc", "orderBy": by})
-            say("orderBy " + by, r.status_code, [i["originalFileName"] for i in r.json()["assets"]["items"]]
+        for by in ({"field": "createdAt", "direction": "desc"}, {"createdAt": "desc"}):  # recently added
+            r = call("POST", "/search/metadata", headers=ro, json={"size": 3, "orderBy": by})
+            say("orderBy %s" % by, r.status_code, [i["originalFileName"] for i in r.json()["assets"]["items"]]
                 if r.status_code == 200 else r.text[:300])
         say("date range (taken)", names({"takenAfter": "2024-01-01T00:00:00.000Z",
                                         "takenBefore": "2024-02-01T00:00:00.000Z", "size": 50}))
@@ -254,6 +254,9 @@ def main(work, photos=None):
     def calendar():
         b = ok("GET", "/timeline/buckets", headers=ro)
         say("months", b[:20])
+        for by in ("createdAt", "takenAt"):
+            r = call("GET", "/timeline/buckets", headers=ro, params={"orderBy": by})
+            say("months orderBy " + by, r.status_code, r.text[:200])
         r = ok("GET", "/timeline/bucket", headers=ro, params={"timeBucket": b[0]["timeBucket"]})
         say("month content", {k: v[:2] for k, v in r.items() if isinstance(v, list)})
 
@@ -262,7 +265,7 @@ def main(work, photos=None):
         say("memory job", r.status_code, r.text[:200])
         time.sleep(3)
         wait_jobs()
-        for q in ({}, {"for": dt.date.today().isoformat() + "T00:00:00.000Z"}):
+        for q in ({}, {"for": dt.date.today().isoformat()}):
             r = call("GET", "/memories", headers=ro, params=q)
             say("memories", q, r.status_code, [(m["type"], m["data"], m.get("showAt"), len(m["assets"]))
                                                for m in r.json()] if r.status_code == 200 else r.text[:200])
@@ -314,7 +317,7 @@ def main(work, photos=None):
         cfg = ok("GET", path)
         say("image settings (default)", path, json.dumps(cfg["image"]))
         cfg["image"]["fullsize"]["enabled"] = True
-        cfg["image"]["preview"]["size"] = 3840 if path == "/admin/config" else 2160
+        cfg["image"]["preview"]["size"] = 2160  # the short side: 16:9 becomes 3840x2160
         r = call("PUT", path, json=cfg)
         say("set fullsize on, preview %s" % cfg["image"]["preview"]["size"], r.status_code,
             r.text[:300] if r.status_code >= 400 else "")
@@ -323,7 +326,7 @@ def main(work, photos=None):
         say("regenerate", r.status_code, r.text[:200] if r.status_code >= 400 else "")
         time.sleep(3)
         wait_jobs()
-        for n in ("big_3x2.jpg", "portrait.jpg", "phone.heic"):
+        for n in ("big_3x2.jpg", "wide_16x9.jpg", "portrait.jpg", "phone.heic"):
             for size in ("preview", "fullsize"):
                 say("picture tuned " + n, size, "->", picture(ids[n], size, ro))
 

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Can Kodi itself load Immich pictures and videos? (URL|x-api-key=... : Kodi sends what follows '|' as headers)
 
-    python3 tools/immich_kodi_probe.py <state.json from tests/live_immich.py>
+    python3 tools/immich_kodi_probe.py <state.json from tests/live_immich.py> <items.json read by plugin.image.immichprobe>
 
 Kodi must be running (JSON-RPC on :8080). Every request goes through a small logging proxy on :2284 which notes the
 path, whether the key arrived and what came back; Kodi's info labels tell what it decoded.
 """
+import base64
 import http.server
 import json
+import subprocess
 import sys
 import threading
 import time
@@ -101,6 +103,32 @@ def main(state):
         rpc("Input.ExecuteAction", {"action": "stop"})
         time.sleep(2)
         LOG.clear()
+    # the real thing: Kodi's own slideshow over a plug-in listing, as KodiPrism does it
+    items = [["exact_4k", u("exact_4k.jpg", "original"), u("exact_4k.jpg", "thumbnail?size=thumbnail")],
+             ["heic", u("phone.heic", "thumbnail?size=fullsize"), u("phone.heic", "thumbnail?size=thumbnail")]]
+    json.dump(items, open(sys.argv[2], "w"))
+    for a in ("plugin.image.immichprobe", "script.kpshot"):
+        print(a, rpc("Addons.SetAddonEnabled", {"addonid": a, "enabled": True}))
+    time.sleep(3)
+
+    def builtin(cmd):
+        print(cmd, rpc("Addons.ExecuteAddon", {"addonid": "script.kpshot", "params": [cmd], "wait": True}))
+    LOG.clear()
+    builtin('ActivateWindow(Pictures,"plugin://plugin.image.immichprobe/",return)')
+    time.sleep(6)
+    report("plug-in listing with thumbnails")
+    builtin("SlideShow(plugin://plugin.image.immichprobe/)")
+    for n in range(2):
+        time.sleep(4)
+        print(rpc("XBMC.GetInfoLabels", {"labels": ["Slideshow.Filename", "Slideshow.SlideIndex", "Slideshow.Resolution"]}),
+              rpc("XBMC.GetInfoBooleans", {"booleans": ["Slideshow.IsActive", "Window.IsActive(slideshow)"]}))
+        subprocess.run(["import", "-window", "root", "-resize", "480x", "-quality", "60", "/tmp/s%d.jpg" % n], check=False)
+        print("B64 s%d %s" % (n, base64.b64encode(open("/tmp/s%d.jpg" % n, "rb").read()).decode()))
+        rpc("Input.ExecuteAction", {"action": "nextpicture"})
+    report("slideshow")
+    rpc("Input.ExecuteAction", {"action": "stop"})
+    time.sleep(3)
+    LOG.clear()
     for tail in ("video/playback", "original"):
         print(rpc("Player.Open", {"item": {"file": u("clip.mp4", tail)}}))
         time.sleep(5)
