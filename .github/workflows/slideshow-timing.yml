@@ -89,7 +89,7 @@ jobs:
           E="--env=LIBGL_ALWAYS_SOFTWARE=1 --env=KODI_AE_SINK=NULL --filesystem=/tmp/pics:ro"
           if [ "${{ matrix.windowing }}" = gbm ]; then
             sudo systemctl stop getty@tty1 || true
-            sudo -i sh -c "XDG_RUNTIME_DIR=/run/user/0 dbus-run-session flatpak run --device=all --filesystem=/run/udev:ro $E tv.kodi.Kodi --windowing=gbm --debug" > /tmp/kodi.out 2>&1 &
+            sudo -i sh -c "XDG_RUNTIME_DIR=/run/user/0 dbus-run-session env -u DISPLAY flatpak run --nosocket=x11 --nosocket=fallback-x11 --nosocket=wayland --unset-env=DISPLAY --unset-env=WAYLAND_DISPLAY --device=all --filesystem=/run/udev:ro $E tv.kodi.Kodi --windowing=gbm --debug" > /tmp/kodi.out 2>&1 &
           else
             sudo chown -R $USER $H/.var
             Xvfb :99 -screen 0 1920x1080x24 +extension GLX +render -noreset > /dev/null 2>&1 &
