@@ -87,7 +87,7 @@ shows *Authentication failed (401)*. Administrators can create one with
 - **Browsing:** items per page, sort order, slideshow limit, hide empty albums, pan and zoom, thumbnail size,
   slideshow picture size (**auto** follows your screen; or `fit_1280` to `fit_4096`, or `original`), prefetching,
   video format.
-- **Cache:** on/off, folder (any disk; falls back to the add-on folder if not writable), size limit, lifetime,
+- **Cache:** on/off, folder (any disk; falls back to the add-on folder if not writable), size limit, lifetime (lists and album covers),
   *Clear cache*.
 - **Troubleshooting:** debug log, log viewer, slideshow settings, picture quality check, sharpness test picture,
   support info.

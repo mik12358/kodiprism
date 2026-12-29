@@ -46,3 +46,14 @@ def test_a_slideshow_list_is_not_cached():
 def test_only_the_photo_fields_in_use_are_kept():
     slim = api_mod.PhotoPrism.slim({"UID": "u", "Hash": "h", "Details": {"Notes": "x" * 5000}, "Files": [{"Hash": "f", "Colors": "123"}]})
     assert slim == {"UID": "u", "Hash": "h", "Files": [{"Hash": "f"}]}
+
+
+def test_photo_thumbnails_outlive_the_lists(tmp_path):
+    """They are named after the photo's hash, so they cannot go out of date; album covers can."""
+    c = cache.DiskCache(str(tmp_path), ttl_hours=24); old = time.time() - 3 * 86400
+    for key in ("t|abc|tile_500", "album|uid|tile_500"):
+        os.utime(c.put_image(key, b"x"), (old, old))
+    c.evict()
+    assert c.image_path("t|abc|tile_500") and not c.image_path("album|uid|tile_500")
+    older = time.time() - 91 * 86400; p = c.put_image("t|abc|tile_500", b"x"); os.utime(p, (older, older))
+    assert not c.image_path("t|abc|tile_500")

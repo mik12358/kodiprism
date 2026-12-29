@@ -177,7 +177,7 @@ def test_with_the_moving_pixel_the_time_is_exact_at_every_refresh_rate(hz, stay)
 def test_a_box_that_cannot_keep_up_is_corrected():
     kodi(); clock = Clock(); guard(clock).prepare(True, 60.0, 92.0, redraw=True); service = guard(clock, Pixel())
     shown = show(service, clock, 40.0, fps="40.02")
-    assert shown[0] > 8 and all(abs(x - 6) < 0.85 for x in shown[2:]), shown     # right from the third picture
+    assert shown[0] > 8 and all(abs(x - 6) < 0.85 for x in shown[3:]), shown     # the next two were loaded before
     service.tick(False)
     assert KODI_SETTINGS[STAY] == 5 and set(json.load(open(PACE_FILE))) == {"60r"}
     guard(clock).prepare(True, 60.0, 92.0, redraw=True); service = guard(clock, Pixel())
