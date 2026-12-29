@@ -437,3 +437,31 @@ Six configurations of the official image, pictures from `tools/make_4k_photos.py
   in 4.0. Everything else used here is the same in the three versions. Read fields with `.get()`.
 - **Existing add-ons:** `plugin.video.immich` (vladd11, last commit 2026-02; and vfilatov, very active, 1.0.4 on
   2026-12-25) and `plugin.image.immich` (alessandro-zanni, titled "Immich for Kodi", 0.1.3 of 2026-09-12). Do not reuse those ids or that name.
+
+## 25. Bug hunt for 1.6.2 (2026-12-29) [verified]
+Whole-code review, then each suspect reproduced: on a real PhotoPrism 261029 and Kodi 21.3 (`live-bugs.yml`:
+`tests/live_bugs.py`, `tools/kodi_bugs_probe.py`, `tools/tls_proxy.py`), or with a test that fails on 1.6.1
+(`tests/test_fixes_1_6_2.py`). Facts worth keeping:
+- **Pages cut photos in two.** `merged=true` joins only *consecutive rows of the same page*. 9 photos in 16 files read
+  3 rows at a time gave 12 entries; the second half carries the hash of the secondary file (`.jxl`, `.mov`). Hence
+  `api.unique()` for slideshows and the `after=<UID>` parameter of *Next page*.
+- **`type:image` excludes Live Photos and RAW** (`type:image|raw|live|animated|vector` works; `photo:true` = image, raw,
+  live). With `order=random` a Live Photo carries the hash of its **video** file: thumbnails still work (JPEG), the
+  original does not.
+- `/videos/<hash>/...` also accepts the hash of the photo's JPEG and answers with the video.
+- **Picture tokens after a restart:** the session survives, but `/t/<hash>/<token>/...` answers 403 until the session
+  is used in one API call; the token itself does not change. See `_check_session()`.
+- `TakenAt` is UTC, `TakenAtLocal` the local time (00:30 in Italy is the day before in UTC).
+- An unknown picture is answered with **200 and an SVG icon**.
+- **Kodi and self-signed HTTPS:** Kodi verifies certificates itself; `URL|verifypeer=false` turns that off (pictures,
+  slideshow and video verified).
+- **Search and Back:** Kodi runs the search entry again on Back. Closing the directory as failed and calling
+  `Container.Update(results)` does **not** work (the results never open, though mocks were happy). What works: while a
+  folder is being opened `Container.FolderPath` is still the folder being left, so the plugin can tell Back from a new
+  search (`_coming_back()`).
+- A slideshow over `type:video` plays the videos in Kodi's slideshow window.
+- **JPEG XL** (`live-jxl.yml`): PhotoPrism converts .jxl to JPEG with djxl when indexing. 10-bit sRGB arrives as 8-bit
+  sRGB, colours within 2/255, full 3840x2160, 256 grey levels; the profile is called `RGB_D65_SRG_Rel_SRG`. Display P3
+  files keep a P3 profile, which Kodi ignores. The "original" of such a photo is that JPEG too.
+- Known limit, not fixed: *Slideshow from here* starts from the first picture when the chosen one is beyond the
+  slideshow limit (2000 by default).

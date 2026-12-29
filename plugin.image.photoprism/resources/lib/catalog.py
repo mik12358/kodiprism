@@ -68,7 +68,7 @@ def last_photo_dates(api, cache, albums, log, progress=None, max_age=86400, work
     is called from the calling thread while album dates are being fetched.
     Raises AuthError if the session expired (so the caller can log in again and retry).
     """
-    key = "albumdates|%s" % api.base
+    key = "albumdates|%s|%s" % (api.base, getattr(api, "account", ""))
     stored = cache.get_json(key)
     if not isinstance(stored, dict):
         stored = {}

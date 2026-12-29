@@ -1,0 +1,32 @@
+name: live-jxl
+# JPEG XL (10-bit sRGB, P3, recompressed JPEG) through a REAL PhotoPrism: tests/live_jxl.py. Manual; never blocks.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["probe/jxl*"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests pillow numpy opencv-python-headless
+      - run: sudo apt-get update -q > /dev/null; sudo apt-get install -y -q libjxl-tools > /dev/null; cjxl --version | head -1
+      - run: python3 tests/live_jxl.py make /tmp/pp/originals
+      - name: PhotoPrism
+        run: |
+          mkdir -p /tmp/pp/storage
+          IMG=photoprism/photoprism:261029
+          for i in 1 2 3 4 5; do docker pull -q $IMG && break; sleep $((i * 10)); done
+          docker run -d --name pp -p 2342:2342 -e PHOTOPRISM_ADMIN_USER=admin -e PHOTOPRISM_ADMIN_PASSWORD=ci-test-password-1 \
+            -e PHOTOPRISM_SITE_URL=http://127.0.0.1:2342/ -e PHOTOPRISM_DISABLE_TENSORFLOW=true -e PHOTOPRISM_DISABLE_FACES=true \
+            -e PHOTOPRISM_DISABLE_CLASSIFICATION=true -v /tmp/pp/originals:/photoprism/originals -v /tmp/pp/storage:/photoprism/storage $IMG
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:2342/api/v1/status > /dev/null && break; sleep 3; done
+          docker exec pp photoprism index 2>&1 | grep -i -E "jxl|convert|error|warn" | head -30
+          docker exec pp sh -c 'djxl --version; photoprism --version' 2>&1 | head -3
+      - run: PP_URL=http://127.0.0.1:2342 PP_PASS=ci-test-password-1 python3 tests/live_jxl.py check

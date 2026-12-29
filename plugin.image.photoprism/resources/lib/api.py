@@ -8,6 +8,9 @@ from urllib.parse import urlencode, quote, urlparse
 import requests
 
 
+PICTURE_MAGIC = (b"\xff\xd8", b"\x89PNG", b"GIF8", b"RIFF")  # JPEG, PNG, GIF, WebP
+
+
 class ApiError(Exception):
     pass
 
@@ -93,9 +96,11 @@ class PhotoPrism(object):
         self.user_agent = user_agent or "KodiPrism"
         self.http = session or requests.Session()
         self.token = None
+        self.account = ""       # who is logged in, for cache keys (set by the plugin; not a secret)
         self.preview_token = "public"
         self.download_token = ""
         self.session_id = None
+        self.rejected = False   # a picture was refused with 403: the tokens must be read again
         self.thumb_limit = 0    # /config thumbLimit: largest thumbnail size the server delivers (0 = not reported)
         self.thumbs = []        # /config thumbs: the public sizes, [{"size", "w", "h", ...}]
 
@@ -113,7 +118,8 @@ class PhotoPrism(object):
         try:
             r = self.http.request(method, url, params=params, headers=self._headers(),
                                   data=json.dumps(body) if body is not None else None,
-                                  timeout=self.timeout, verify=self.verify)
+                                  timeout=self.timeout, verify=self.verify,
+                                  allow_redirects=method != "POST")  # a redirected POST would become a GET
         except requests.exceptions.RequestException as e:
             msg = friendly_error(e, self.base, self.timeout)
             self.log.warning("%s %s failed: %s [%s: %s]" % (method, path, msg, e.__class__.__name__, e))
@@ -121,6 +127,10 @@ class PhotoPrism(object):
         self.log.debug("%s %s%s -> HTTP %d (%d ms)" % (
             method, path, " " + str(params) if params else "", r.status_code,
             int((time.time() - t0) * 1000)))
+        if 300 <= r.status_code < 400:
+            to = urlparse(r.headers.get("Location", ""))
+            raise ApiError("%s redirects to %s - enter that address in the settings" % (
+                urlparse(self.base).netloc, "%s://%s" % (to.scheme, to.netloc) if to.netloc else "another page"))
         if r.status_code == 401:
             raise AuthError("Authentication failed (401) - check username/password or app password")
         if r.status_code == 403:
@@ -173,6 +183,8 @@ class PhotoPrism(object):
     # ---- auth ----
     def login_password(self, username, password):
         data = self._req("POST", "/session", body={"username": username, "password": password})
+        if not isinstance(data, dict):
+            raise ApiError("Unexpected login reply - is %s really PhotoPrism?" % urlparse(self.base).netloc)
         self.token = data.get("access_token") or data.get("id")
         self.session_id = data.get("id")
         if not self.token:
@@ -234,11 +246,42 @@ class PhotoPrism(object):
         return self._req("GET", "/photos", params=p, with_rows=True)
 
     def last_photo_date(self, album_uid):
-        """TakenAt of the newest photo in an album ('' when the album is empty)."""
+        """When the newest photo of an album was taken ('' when the album is empty)."""
         items = self.photos(count=1, album=album_uid, order="newest")["items"]
-        return (items[0].get("TakenAt") or "") if items else ""
+        return self.taken(items[0]) if items else ""
 
     # ---- helpers ----
+    @staticmethod
+    def taken(photo):
+        """Local time of the photo. TakenAt is UTC: just after midnight it is the day before."""
+        return photo.get("TakenAtLocal") or photo.get("TakenAt") or ""
+
+    @staticmethod
+    def file_type(photo):
+        """Type ('jpg', 'png', 'mov'...) of the file whose hash the photo carries ('' when unknown)."""
+        for f in photo.get("Files") or []:
+            if f.get("Hash") == photo.get("Hash"):
+                return f.get("FileType") or ""
+        return ""
+
+    @staticmethod
+    def unique(photos):
+        """One entry per photo. The server pages by *files*, so a photo with several files (JPEG + JXL, HEIC, video)
+        that straddles two pages comes back in both, the second time with only its secondary files."""
+        out: list = []
+        seen: dict = {}
+        for p in photos:
+            uid = p.get("UID")
+            if uid and uid in seen:
+                first = seen[uid]
+                first["Files"] = (first.get("Files") or []) + (p.get("Files") or [])
+                continue
+            p = dict(p)
+            if uid:
+                seen[uid] = p
+            out.append(p)
+        return out
+
     @staticmethod
     def video_hash(photo):
         """Hash of the playable video file (merged results carry the JPEG sidecar hash)."""
@@ -305,5 +348,9 @@ class PhotoPrism(object):
         except requests.exceptions.RequestException as e:
             self.log.debug("fetch %s failed: %s: %s" % (url, e.__class__.__name__, e))
             return None
+        if r.status_code == 403:
+            self.rejected = True  # the server does not know our picture token (any more)
         self.log.debug("fetch %s -> HTTP %d (%d ms)" % (url, r.status_code, int((time.time() - t0) * 1000)))
-        return r.content if r.status_code == 200 else None
+        if r.status_code != 200 or not r.content.startswith(PICTURE_MAGIC):
+            return None  # PhotoPrism answers 200 with an SVG icon when it has no picture: never cache that
+        return r.content

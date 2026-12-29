@@ -2,6 +2,28 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/). Versions follow `addon.xml`.
 
+## [1.6.2] - 2026-12-29
+A review of the whole add-on; every bug was reproduced first, the important ones on a real PhotoPrism and a real Kodi.
+### Fixed
+- **Slideshows and Random photos left out Live Photos (iPhone) and RAW files.** They are now shown, as still pictures
+  in slideshows.
+- **Photos with several files** (JPEG + JPEG XL, HEIC, video) could appear twice, in lists and in slideshows.
+- **Back after a search** opened the keyboard again; now it returns to the results.
+- **HTTPS with a self-signed certificate** (*Verify TLS certificates* off): Kodi refused every picture and video.
+- **Pictures or videos not loading after PhotoPrism was restarted**, or in a list left open for a long time.
+- Dates of photos taken around midnight could be one day off (UTC was shown instead of local time).
+- Starting a slideshow downloaded all its thumbnails in the background (up to thousands), slowing down the box.
+- *On this day* added to Kodi's favourites kept the day it was added.
+- *Check picture quality* reported JPEG XL photos in sRGB as "not sRGB".
+- PhotoPrism's placeholder icon could stay in the cache as a photo's thumbnail for a day.
+- After changing user, lists of the previous user could be shown for up to 10 minutes.
+- *Support info* could contain the server name and the user name in its log lines.
+- With *original* size, files Kodi cannot decode are now requested as JPEG.
+- A server that redirects http to https is now explained instead of a generic error; a network folder (`smb://`) as
+  cache folder is refused; damaged state files, a wrong clock or a full disk no longer cause errors; the add-on no
+  longer delays Kodi's shutdown; pan and zoom stays off when a second slideshow follows at once.
+- Two report windows still had PhotoPrism in the title instead of KodiPrism.
+
 ## [1.6.1] - 2026-12-25
 ### Changed
 - The add-on's background picture (fanart) now says **KodiPrism** instead of PhotoPrism, with the tagline

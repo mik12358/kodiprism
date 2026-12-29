@@ -145,7 +145,8 @@ def _icc_description(profile):
 
 
 def is_srgb(name):
-    return bool(name) and "srgb" in name.lower().replace(" ", "")
+    """libjxl (JPEG XL files converted by PhotoPrism) calls sRGB 'RGB_D65_SRG_Rel_SRG': primaries, then transfer curve."""
+    return bool(name) and ("srgb" in name.lower().replace(" ", "") or bool(re.match(r"RGB_D65_SRG_\w{3}_SRG$", name)))
 
 
 def _jpeg(data):

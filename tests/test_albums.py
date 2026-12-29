@@ -44,7 +44,7 @@ def test_other_sort_modes():
 def test_search_albums():
     """Search albums by title or place, ignoring case and accents."""
     fresh(); KBCFG["text"] = "cafe"; run("?action=search_albums")
-    check(labels() == ["Café del Mar (10)"] and ("category", "Search: cafe") in LOG["text"] and LOG["end"] == [True], "search albums: 'cafe' finds 'Café del Mar'")
+    check(labels() == ["Café del Mar (10)"] and ("category", "cafe") in LOG["text"] and LOG["end"] == [True], "search albums: 'cafe' finds 'Café del Mar'")
     KBCFG["text"] = "piemonte"; run("?action=search_albums"); check(labels() == ["Langhe (47)"], "search albums also matches the place")
     KBCFG["text"] = "zzz"; run("?action=search_albums")
     check(labels() == [] and any("No albums found" in n for n in LOG["notes"]) and LOG["end"] == [True], "search albums: no result -> message, empty list")

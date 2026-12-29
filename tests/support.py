@@ -73,13 +73,30 @@ def make_png(w, h, icc=None):
 
 
 MODE = {"slow": False, "expire": False, "big": False, "dates_500": False, "many": False,
-        "force": None, "status401": False, "expire_on_dates": False}
+        "force": None, "status401": False, "expire_on_dates": False, "stacks": False, "restarted": False, "svg_thumbs": False,
+        "redirect_login": ""}
+# "stacks": like a real PhotoPrism (verified 2026-12-29, knowledge.md section 25): 5 photos of 2 files each (JPEG + JXL),
+# paged by file, consecutive files of a photo merged, X-Count = files read
+STACK_ROWS = [("s%d" % (i // 2), "s%d%s" % (i // 2, "x" if i % 2 else "j"), "jxl" if i % 2 else "jpg") for i in range(10)]
+
+
+def stacks(off, cnt):
+    out = []
+    for uid, h, ft in STACK_ROWS[off:off + cnt]:
+        f = {"Hash": h, "FileType": ft, "Primary": ft == "jpg"}
+        if out and out[-1]["UID"] == uid: out[-1]["Files"].append(f)
+        else: out.append({"UID": uid, "Hash": h, "Title": "Stack " + uid, "Type": "image", "Files": [f]})
+    return out, len(STACK_ROWS[off:off + cnt])
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(s, *a): pass
-    def send(s, code, body, ct="application/json"):
+    def send(s, code, body, ct="application/json", **headers):
         b = body if isinstance(body, bytes) else json.dumps(body).encode()
         try:
-            s.send_response(code); s.send_header("Content-Type", ct); s.send_header("Content-Length", str(len(b))); s.end_headers(); s.wfile.write(b)
+            s.send_response(code); s.send_header("Content-Type", ct); s.send_header("Content-Length", str(len(b)))
+            for k, v in headers.items(): s.send_header(k.replace("_", "-"), v)
+            s.end_headers(); s.wfile.write(b)
         except (BrokenPipeError, ConnectionResetError):
             pass  # client gave up (the timeout test)
     def send_picture(s, h, size):
@@ -109,7 +126,8 @@ class H(BaseHTTPRequestHandler):
         return t in ("Bearer sess-tok", "Bearer app-pass") and not MODE["expire"]
     def do_POST(s):
         body = json.loads(s.rfile.read(int(s.headers["Content-Length"])))
-        HITS["session"] += 1; MODE["expire"] = False
+        if MODE["redirect_login"]: return s.send(301, b"", Location=MODE["redirect_login"] + s.path)
+        HITS["session"] += 1; MODE["expire"] = MODE["restarted"] = False
         if body["username"] == "admin" and body["password"] in ("pw", "S3cretPassw0rd"):
             s.send(200, {"id": "sid", "access_token": "sess-tok", "config": {"previewToken": "prev", "downloadToken": "dl", "version": "test-1.2"}})
         else: s.send(401, {"error": "Invalid credentials"})
@@ -120,7 +138,8 @@ class H(BaseHTTPRequestHandler):
         HITS["ua"] = s.headers.get("User-Agent")
         if u.path.startswith("/api/v1/t/") or "/t/prev/" in u.path:
             HITS["thumb"] += 1
-            if "/prev/" not in u.path: return s.send(403, {})
+            if "/prev/" not in u.path or MODE["restarted"]: return s.send(403, {})
+            if MODE["svg_thumbs"]: return s.send(200, SVG, "image/svg+xml")
             size = u.path.rsplit("/", 1)[1]
             if size.startswith("fit_"):      # full-size pictures: a real JPEG header of the size PhotoPrism would send
                 HITS["fit"].append((size, s.headers.get("Range")))
@@ -129,6 +148,7 @@ class H(BaseHTTPRequestHandler):
         if MODE["force"] and u.path == MODE["force"][0]: return s.send(*MODE["force"][1:])   # (path, code, body[, content type])
         if u.path == "/api/v1/status": return s.send(401, {}) if MODE["status401"] else s.send(200, {"status": "operational"})
         if not s.authed(): return s.send(401, {"error": "Unauthorized"})
+        MODE["restarted"] = False     # using the session makes a restarted PhotoPrism know its picture token again
         if u.path == "/api/v1/config": return s.send(200, {"previewToken": "prev", "downloadToken": "dl", "version": "test-1.2",
                                                            "thumbLimit": PICS["limit"], "thumbs": THUMBS})
         if u.path == "/api/v1/config/options":
@@ -148,6 +168,9 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/api/v1/photos":
             HITS["photos"] += 1
             HITS["photos_params"].append(q)
+            if MODE["stacks"]:
+                page, rows = stacks(off, cnt)
+                return s.send(200, page, X_Count=str(rows))
             items = MANY if MODE["many"] else PHOTOS
             if q.get("q") == "label:cat": items = PHOTOS[:1]
             if "type:image" in q.get("q", ""): items = [p for p in items if p["Type"] == "image"]

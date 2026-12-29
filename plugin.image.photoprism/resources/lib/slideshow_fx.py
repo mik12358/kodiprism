@@ -59,6 +59,7 @@ class Guard(object):
         self.log = log
         self.clock = clock
         self.seen_active = False
+        self._ts = None  # which prepare() the service is watching
 
     # ---- state file ----
     def _read(self):
@@ -71,8 +72,10 @@ class Guard(object):
 
     def _write(self, st):
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
-        with open(self.path, "w", encoding="utf-8") as fh:
+        tmp = self.path + ".tmp"  # never leave a half-written file: the user's setting would not be restored
+        with open(tmp, "w", encoding="utf-8") as fh:
             json.dump(st, fh)
+        os.replace(tmp, self.path)
 
     def _remove(self):
         try:
@@ -126,6 +129,9 @@ class Guard(object):
         if not st:
             self.seen_active = False
             return
+        if st.get("ts") != self._ts:  # another slideshow was started since the last look: wait for its window again
+            self._ts = st.get("ts")
+            self.seen_active = False
         if slideshow_active:
             self.seen_active = True
         elif self.seen_active:

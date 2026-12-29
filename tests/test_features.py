@@ -1,7 +1,7 @@
 """1.2.0: translation, new root entries, slideshow helpers, pan/zoom guard, service, first run."""
 
-import json, os, time
-from support import (
+import json, os
+from support import (plugin, 
     PROFILE, LOG, SELECT, YESNO, LANG, WIN, KODI_SETTINGS, RPC, MONITOR, ADDON_DIR, HITS, fx, STATE, check,
     run, read_log, fresh, labels, PQ, kodi)
 import runpy
@@ -41,10 +41,9 @@ def test_root_entries():
     """Recently added / On this day / Random photos."""
     fresh(); run("")
     q = lambda label: parse_qs(urlparse([i for i in LOG["items"] if i[0] == label][0][1]).query)
-    tm = time.localtime()
     check(q("Recently added")["order"] == ["added"] and q("Recently added")["fresh"] == ["1"]
-          and q("On this day")["q"] == ["month:%d day:%d" % (tm.tm_mon, tm.tm_mday)]
-          and q("Random photos")["order"] == ["random"] and q("Random photos")["q"] == ["type:image"], "root: Recently added / On this day / Random photos")
+          and q("On this day") == {"action": ["on_this_day"]}
+          and q("Random photos")["order"] == ["random"] and q("Random photos")["q"] == [plugin.PHOTO_TYPES], "root: Recently added / On this day / Random photos")
 
 
 def test_fresh_lists_not_cached():

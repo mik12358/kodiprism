@@ -1,6 +1,7 @@
 """Regression tests for the bugs fixed in 1.0.1."""
 
 import os, tempfile
+import time
 from support import PROFILE, SETTINGS, srv, cache, check, run
 import subprocess, sys
 
@@ -28,5 +29,6 @@ def test_eviction_only_drops_tmp_files():
     """Eviction drops leftover *.tmp files by name, not everything under a '.tmp' path."""
     d = os.path.join(tempfile.mkdtemp(), ".tmpcache"); c = cache.DiskCache(d, max_mb=50, ttl_hours=24)
     c.put_image("keep", b"x" * 100); stale = os.path.join(d, "img", "abc.jpg.tmp123"); open(stale, "wb").write(b"y")
+    os.utime(stale, (time.time() - 7200,) * 2)
     c.evict()
     check(c.image_path("keep") is not None and not os.path.exists(stale), "evict keeps live files under a '.tmp' path, drops leftover tmp files")

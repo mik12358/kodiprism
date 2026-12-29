@@ -7,11 +7,12 @@ import threading
 import time
 
 _lock = threading.Lock()
+TMP_AGE = 3600  # seconds after which a leftover temporary file is removed
 
 
 def validate_dir(path):
     """Return True if path exists (or can be created) and is writable."""
-    if not path:
+    if not path or "://" in path:  # smb://, nfs://...: Python cannot write there (it would create a local "smb:" folder)
         return False
     try:
         if not os.path.isdir(path):
@@ -58,7 +59,10 @@ class DiskCache(object):
             st = os.stat(path)
         except OSError:
             return False
-        if time.time() - st.st_mtime > (self.ttl if max_age is None else min(self.ttl, max_age)):
+        age = time.time() - st.st_mtime
+        if max_age is not None and age < -60:  # written while the clock was ahead (boxes without a battery clock)
+            return False
+        if age > (self.ttl if max_age is None else min(self.ttl, max_age)):
             try:
                 os.remove(path)
             except OSError:
@@ -162,7 +166,8 @@ class DiskCache(object):
             now = time.time()
             live, total = [], 0
             for p, st in self._entries():
-                if now - st.st_mtime > self.ttl or ".tmp" in os.path.basename(p):
+                tmp = ".tmp" in os.path.basename(p)
+                if now - st.st_mtime > (TMP_AGE if tmp else self.ttl):  # a young .tmp is being written right now
                     try:
                         os.remove(p); removed += 1
                     except OSError:

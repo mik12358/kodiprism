@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.image.photoprism" name="KodiPrism" version="1.6.1" provider-name="mik12358">
+<addon id="plugin.image.photoprism" name="KodiPrism" version="1.6.2" provider-name="mik12358">
   <requires>
     <import addon="xbmc.python" version="3.0.1"/>
     <import addon="script.module.requests" version="2.22.0"/>
@@ -19,7 +19,7 @@
     <description lang="de_DE">Bring deine eigene PhotoPrism-Fotobibliothek auf den Fernseher. Durchsuche Alben, Ordner, Momente, den Kalender, Favoriten und Videos, entdecke Fotos mit "An diesem Tag" und zufälligen Fotos neu, suche mit PhotoPrism-Abfragen und starte Diashows in der Auflösung deines Bildschirms bis 4K, mit eingebauten Prüfungen, ob jedes Glied vom Server bis zum Fernseher wirklich die volle Auflösung liefert. Schnell dank Festplatten-Cache; Anmeldung mit einem widerrufbaren App-Passwort. Gefällt dir KodiPrism? Unterstütze es: https://buymeacoffee.com/mich12358 (Einstellungen &gt; Info zeigt einen QR-Code). Nicht mit PhotoPrism verbunden oder von PhotoPrism unterstützt.</description>
     <description lang="fr_FR">Affichez votre propre photothèque PhotoPrism sur le téléviseur. Parcourez les albums, dossiers, moments, le calendrier, les favoris et les vidéos, redécouvrez vos photos avec "Ce jour-là" et les photos au hasard, recherchez avec les requêtes de PhotoPrism et lancez des diaporamas à la résolution de votre écran, jusqu'en 4K, avec des vérifications intégrées qui contrôlent que chaque maillon du serveur au téléviseur fournit vraiment la pleine résolution. Rapide grâce au cache disque ; connexion avec un mot de passe d'application révocable. Vous aimez KodiPrism ? Soutenez-le : https://buymeacoffee.com/mich12358 (Paramètres &gt; À propos affiche un code QR). Non affilié à PhotoPrism ni approuvé par PhotoPrism.</description>
     <description lang="es_ES">Lleva tu propia biblioteca de fotos de PhotoPrism al televisor. Explora álbumes, carpetas, momentos, el calendario, favoritos y vídeos, redescubre tus fotos con "Tal día como hoy" y las fotos al azar, busca con las consultas de PhotoPrism e inicia presentaciones a la resolución de tu pantalla, hasta 4K, con comprobaciones integradas de que cada eslabón del servidor al televisor entrega de verdad la resolución completa. Rápido gracias a la caché en disco; inicio de sesión con una contraseña de aplicación revocable. ¿Te gusta KodiPrism? Apóyalo: https://buymeacoffee.com/mich12358 (Ajustes &gt; Acerca de muestra un código QR). No está afiliado a PhotoPrism ni respaldado por PhotoPrism.</description>
-    <news>1.6.0: KodiPrism now speaks German, French and Spanish too (it follows Kodi's language). See CHANGELOG.md.</news>
+    <news>1.6.2: slideshows include Live Photos and RAW files, no more duplicates of photos with several files, Back after a search returns to the results, pictures work over HTTPS with a self-signed certificate. See CHANGELOG.md.</news>
     <platform>all</platform>
     <license>GPL-3.0-only</license>
     <website>https://github.com/mik12358/kodiprism</website>

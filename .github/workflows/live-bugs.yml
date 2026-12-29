@@ -1,0 +1,89 @@
+name: live-bugs
+# Behaviours that mocks cannot prove, on a REAL PhotoPrism and a REAL Kodi 21: tests/live_bugs.py, tools/kodi_bugs_probe.py.
+# Manual, plus pushes to probe/bugs* branches; never blocks anything.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["probe/bugs*"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PP_URL: http://127.0.0.1:2342
+      PP_PASS: ci-test-password-1
+      DISPLAY: ":99"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests pillow piexif
+      - run: |
+          sudo apt-get update -q > /dev/null
+          sudo apt-get install -y -q libjxl-tools ffmpeg libimage-exiftool-perl flatpak xvfb > /dev/null
+      - run: python3 tests/live_bugs.py make /tmp/pp/originals
+      - name: PhotoPrism
+        run: |
+          mkdir -p /tmp/pp/storage
+          IMG=photoprism/photoprism:261029
+          for i in 1 2 3 4 5; do docker pull -q $IMG && break; sleep $((i * 10)); done
+          docker run -d --name pp -p 2342:2342 -e PHOTOPRISM_ADMIN_USER=admin -e PHOTOPRISM_ADMIN_PASSWORD=$PP_PASS \
+            -e PHOTOPRISM_SITE_URL=http://127.0.0.1:2342/ -e PHOTOPRISM_DISABLE_TENSORFLOW=true -e PHOTOPRISM_DISABLE_FACES=true \
+            -e PHOTOPRISM_DISABLE_CLASSIFICATION=true -v /tmp/pp/originals:/photoprism/originals -v /tmp/pp/storage:/photoprism/storage $IMG
+          for i in $(seq 1 90); do curl -sf $PP_URL/api/v1/status > /dev/null && break; sleep 3; done
+          docker exec pp photoprism index > /tmp/index.log 2>&1; docker exec pp photoprism moments > /dev/null 2>&1 || true
+      - run: python3 tests/live_bugs.py check /tmp/state.json
+      - name: After a server restart
+        run: |
+          H=$(sha1sum /tmp/pp/originals/stack_0.jpg | cut -d' ' -f1)
+          docker restart pp > /dev/null
+          for i in $(seq 1 60); do curl -sf $PP_URL/api/v1/status > /dev/null && break; sleep 2; done
+          PP_HASH=$H python3 tests/live_bugs.py restarted /tmp/state.json
+      - name: Kodi over self-signed HTTPS
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          sys.path.insert(0, "plugin.image.photoprism")
+          from resources.lib import api
+          a = api.PhotoPrism(os.environ["PP_URL"]); a.login_password("admin", os.environ["PP_PASS"])
+          ids = [p["UID"] for p in a.photos(count=50)["items"]]
+          v = a.photos(count=5, q="type:video")["items"][0]
+          open("/tmp/video_hash", "w").write(a.video_hash(v))
+          for t in ("Alpha", "Beta"):
+              alb = a._req("POST", "/albums", body={"Title": t}); a._req("POST", "/albums/%s/photos" % alb["UID"], body={"photos": ids})
+          PY
+          openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=127.0.0.1 -keyout /tmp/k.pem -out /tmp/c.pem 2> /dev/null
+          cat /tmp/k.pem /tmp/c.pem > /tmp/both.pem
+          python3 tools/tls_proxy.py /tmp/both.pem 8443 $PP_URL /tmp/tls.log > /dev/null 2>&1 &
+          sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          sudo flatpak install -y --noninteractive flathub tv.kodi.Kodi > /dev/null
+          K=$HOME/.var/app/tv.kodi.Kodi/data
+          mkdir -p $K/addons $K/userdata/addon_data/plugin.image.photoprism
+          cp -r plugin.image.photoprism tools/screenshots/script.kpshot $K/addons/
+          python3 tools/screenshots/kodi_deps.py plugin.image.photoprism/addon.xml $K > /tmp/deps.txt
+          cat > $K/userdata/guisettings.xml <<'XML'
+          <settings version="2">
+            <setting id="services.webserver">true</setting>
+            <setting id="services.webserverport">8080</setting>
+            <setting id="services.webserverauthentication">false</setting>
+            <setting id="filelists.showparentdiritems">false</setting>
+          </settings>
+          XML
+          cat > $K/userdata/addon_data/plugin.image.photoprism/settings.xml <<XML
+          <settings version="2">
+            <setting id="server_url">https://127.0.0.1:8443</setting>
+            <setting id="auth_mode">0</setting>
+            <setting id="username">admin</setting>
+            <setting id="password">$PP_PASS</setting>
+            <setting id="verify_ssl">false</setting>
+            <setting id="cache_enabled">false</setting>
+          </settings>
+          XML
+          Xvfb :99 -screen 0 1920x1080x24 +extension GLX +render -noreset > /dev/null 2>&1 &
+          sleep 3
+          flatpak run --env=LIBGL_ALWAYS_SOFTWARE=1 --env=KODI_AE_SINK=NULL tv.kodi.Kodi --windowing=x11 -fs > /dev/null 2>&1 &
+          python3 tools/kodi_bugs_probe.py /tmp/tls.log $(cat /tmp/deps.txt)
+          echo "--- kodi.log"; grep -i -E "certificate|SSL|photoprism" $K/temp/kodi.log | grep -i -E "error|warn|traceback" | cut -c1-260 | sort | uniq -c | sort -rn | head -12
