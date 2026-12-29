@@ -18,6 +18,8 @@ def run():
     home.setProperty(slideshow_fx.SERVICE_PROP, "1")
     try:
         slideshow_fx.service_loop(guard, xbmc.Monitor(),
-                                  lambda: xbmc.getCondVisibility("Window.IsActive(slideshow)"))
+                                  lambda: xbmc.getCondVisibility("Window.IsActive(slideshow)"),
+                                  lambda: (xbmc.getInfoLabel("Slideshow.SlideIndex"),
+                                           xbmc.getCondVisibility("Slideshow.IsPaused")))
     finally:
         home.clearProperty(slideshow_fx.SERVICE_PROP)

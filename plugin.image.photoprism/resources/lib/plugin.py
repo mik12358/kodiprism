@@ -230,13 +230,12 @@ class Plugin(object):
         self.cache.set_json(key, data)
         return data
 
-    def thumb(self, key, remote, prefetch=True):
+    def thumb(self, key, remote):
         """Local cached path if present; otherwise remote URL (and queue for prefetch)."""
         p = self.cache.image_path(key)
         if p:
             return p
-        if prefetch:
-            self._prefetch.append((key, remote))
+        self._prefetch.append((key, remote))
         return self.kodi_url(remote)
 
     def run_prefetch(self):
@@ -324,6 +323,8 @@ class Plugin(object):
     def root(self):
         if self._first_run_prompt():
             return
+        for heading in ("kb_albums", "kb_photos"):  # back in the main menu: the next search is a new one
+            xbmcgui.Window(10000).clearProperty("kodiprism.%s" % heading)
         self.add_dir(L("albums"), self.url(action="albums", type="album"))
         self.add_dir(L("folders"), self.url(action="albums", type="folder"))
         self.add_dir(L("moments"), self.url(action="albums", type="moment"))
@@ -759,8 +760,9 @@ class Plugin(object):
             if not h:
                 continue
             title = api.title(p)
-            # a slideshow never shows the thumbnails: do not download thousands of them behind its back
-            art = self.thumb("t|%s|%s" % (h, self.thumb_size), api.thumb_url(h, self.thumb_size), prefetch=not flat)
+            art = api.thumb_url(h, self.thumb_size)
+            # a slideshow never shows the thumbnails: no download, no look at thousands of cache files
+            art = self.kodi_url(art) if flat else self.thumb("t|%s|%s" % (h, self.thumb_size), art)
             is_video = p.get("Type") == "video" or (not flat and p.get("Type") in ("live", "animated"))
             li = xbmcgui.ListItem(title)
             li.setArt({"thumb": art, "icon": art, "fanart": FANART})
@@ -802,7 +804,8 @@ class Plugin(object):
             self.add_dir("[B]%s[/B]" % L("shuffle"), self.url(**again))
         if not items:
             notify(L("no_items"), error=False)
-        xbmcplugin.endOfDirectory(self.handle, cacheToDisc=False)
+        # "Shuffle again" replaces the list, otherwise Back would walk through every earlier draw
+        xbmcplugin.endOfDirectory(self.handle, updateListing="r" in self.params, cacheToDisc=False)
 
     def _picture_url(self, h, file_type=""):
         api = self.connect()
@@ -886,17 +889,19 @@ class Plugin(object):
         xbmc.executebuiltin("SlideShow(%s)" % ",".join(args))
 
     def _prepare_effects(self):
-        """Switch Kodi's pan/zoom effect off for this slideshow (the service restores it afterwards)."""
-        if not (s_bool("disable_pan_zoom") if s("disable_pan_zoom") else True):
-            return
+        """Pan/zoom off and a true display time for this slideshow (the service restores Kodi's settings afterwards)."""
         if xbmcgui.Window(10000).getProperty(slideshow_fx.SERVICE_PROP) != "1":
-            self.log.warning("'Disable pan and zoom' is on but the KodiPrism background service is not running "
-                             "(restart Kodi after installing); effects left unchanged")
+            self.log.warning("The KodiPrism background service is not running (restart Kodi after installing): "
+                             "pan/zoom and display time left to Kodi")
             return
+        sc = self.screen()
         try:
-            slideshow_fx.Guard(xbmc.executeJSONRPC, PROFILE, self.log).prepare()
-        except OSError as e:  # e.g. disk full: the slideshow matters more than the effect
-            self.log.warning("Pan/zoom left unchanged, cannot save its value: %s" % e)
+            slideshow_fx.Guard(xbmc.executeJSONRPC, PROFILE, self.log).prepare(
+                s_bool("disable_pan_zoom") if s("disable_pan_zoom") else True, sc["hz"],
+                # the GUI limit setting exists only on GBM (LibreELEC)
+                slideshow_fx.PACE_GBM if sc["limit"] is not None else slideshow_fx.PACE_OTHER)
+        except OSError as e:  # e.g. disk full: the slideshow matters more
+            self.log.warning("Slideshow settings left unchanged, cannot save their values: %s" % e)
 
     def slideshow_settings(self):
         alive = xbmcgui.Window(10000).getProperty(slideshow_fx.SERVICE_PROP) == "1"

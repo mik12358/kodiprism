@@ -6,7 +6,7 @@ For several settings: every folder, "Next page", context menu and slideshow list
 without an error, list no picture twice, and every thumbnail and picture must really be a picture.
 """
 import os
-import sys
+
 import time
 
 os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
