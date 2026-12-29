@@ -78,8 +78,9 @@ shows *Authentication failed (401)*. Administrators can create one with
 - **Pan and zoom** is a global Kodi setting; KodiPrism switches it off for its own slideshows and puts it back
   afterwards (restart Kodi once after installing so its background service starts).
 - **Display time:** set it in Kodi (*Settings > Player > Pictures > Amount of time to display each image*). With pan
-  and zoom off Kodi itself gets this time wrong (5 seconds last about 3 on LibreELEC); KodiPrism corrects it during its
-  own slideshows and puts your value back. Kodi adds a cross-fade of 20 % (1 second for 5).
+  and zoom off Kodi itself gets this time wrong (5 seconds last about 3 on LibreELEC at 60 Hz, under 2 at 24 Hz);
+  KodiPrism makes it right during its own slideshows, at every refresh rate. Kodi adds a cross-fade of 20 % (1 second
+  for 5).
 
 ## Settings
 - **Server:** address, login method, timeout, TLS verification, *Test connection*.

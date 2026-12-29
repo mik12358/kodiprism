@@ -30,6 +30,8 @@ SETTING_ID = "slideshow.displayeffects"
 STAY_ID = "slideshow.staytime"           # whole seconds, 1..100
 PACE_NAME = "slideshow_pace.json"        # {refresh rate: measured frames per second with a still picture}
 PACE_GBM, PACE_OTHER = 92.0, 24.0        # first guess: 10 ms (LibreELEC) or 40 ms of sleep per frame, plus overhead
+SAME = 0.08                              # the service looks 5 times a second: smaller differences mean nothing
+LEARN_FROM = 3                           # seconds: shorter times are measured too roughly to be remembered
 PACE_MIN, PACE_MAX = 8.0, 130.0          # anything else is not a pace: the user skipped, a video, a slow download
 STATE_NAME = "fx_restore.json"
 SERVICE_PROP = "kodiprism.service"      # set on the Home window while service.py runs
@@ -295,7 +297,10 @@ class Guard(object):
             pace = self._pace.feed(self.clock(), index, paused)
             if pace is None:
                 return True
-            self._learned = (self._key(p["hz"], p.get("redraw")), pace)
+            if p.get("redraw") and abs(pace / p["hz"] - 1) < SAME:
+                pace = p["hz"]  # the box keeps up: Kodi is right, the difference is the precision of the measure
+            if p["stay"] >= LEARN_FROM:
+                self._learned = (self._key(p["hz"], p.get("redraw")), pace)
             if self._ask(st, corrected_stay(p["stay"], p["hz"], pace)):
                 self.log.info("Slideshow: Kodi really runs at %.0f frames/s, not %.0f: display time %d s now asked as %d s"
                               % (pace, p["hz"], p["stay"], p["asked"]))

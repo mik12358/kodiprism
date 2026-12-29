@@ -25,6 +25,7 @@ jobs:
           - {windowing: gbm, hz: "50"}
           - {windowing: gbm, hz: "59.94"}
           - {windowing: gbm, hz: "120"}
+          - {windowing: gbm, hz: "50", addon: kodi-beta}
     env:
       PP_URL: http://127.0.0.1:2342
       PP_PASS: ci-test-password-1
@@ -75,7 +76,12 @@ jobs:
         run: |
           mkdir -p /tmp/pics && gcc -shared -fPIC -o /tmp/pics/shim.so tools/drm_mode_shim.c -I/usr/include/libdrm -ldl && cp /tmp/pp/originals/*.jpg /tmp/pics/
           sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          sudo flatpak install -y --noninteractive flathub tv.kodi.Kodi > /dev/null
+          if [ "${{ matrix.addon }}" = kodi-beta ]; then
+            sudo flatpak remote-add --if-not-exists flathub-beta https://flathub.org/beta-repo/flathub-beta.flatpakrepo
+            sudo flatpak install -y --noninteractive flathub-beta tv.kodi.Kodi//beta > /dev/null
+          else
+            sudo flatpak install -y --noninteractive flathub tv.kodi.Kodi > /dev/null
+          fi
           H=$HOME; [ "${{ matrix.windowing }}" = gbm ] && H=/root
           K=$H/.var/app/tv.kodi.Kodi/data
           sudo mkdir -p $K/addons $K/userdata/addon_data/plugin.image.photoprism

@@ -4,15 +4,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versions follow
 
 ## [1.6.3] - 2026-12-29
 ### Fixed
-- **Slideshow pictures now stay on screen for the time set in Kodi** (Settings > Player > Pictures). Kodi counts that
-  time in frames and runs too fast when the picture does not move, so with pan and zoom off (KodiPrism's default) 5
-  seconds lasted about 3 on LibreELEC, and 12 on a PC. KodiPrism corrects the time while its slideshow runs, measures
-  the real pace to refine it, and puts your value back at the end. Measured in a real Kodi 21, set to 5 s, one picture
-  every: LibreELEC-style graphics 4.1 s before, 5.8 s now (6.0 is right: 5 s plus Kodi's 1 s cross-fade); PC 13.5 s
-  before, 5.6 s now.
+- **Slideshow pictures now stay on screen for the time set in Kodi** (Settings > Player > Pictures), at every refresh
+  rate. Kodi counts that time in frames and loses the pace when the picture does not move, so with pan and zoom off
+  (KodiPrism's default) 5 seconds lasted about 3 on LibreELEC at 60 Hz, under 2 at 24 Hz, and 12 on a PC. KodiPrism
+  now keeps Kodi at the pace of the screen during its slideshows; if the box is too slow for that, it measures the
+  real pace and corrects the time (your setting is put back at the end). Checked in a real Kodi 21 with
+  LibreELEC-style graphics at 23.976, 25, 30, 50, 59.94 and 120 Hz.
 - *Shuffle again*: Back now leaves the random photos instead of walking through every earlier draw.
-- Starting a slideshow no longer touches the thumbnail cache (thousands of small disk writes on big libraries).
 - After going back to the main menu, a search always starts with an empty keyboard.
+### Changed
+- **Far fewer disk writes** (kind to SD cards): opening again a screen already in the cache writes nothing (before:
+  a test file at every step, the time of last use of every thumbnail, the album dates, statistics). Slideshow lists
+  are no longer cached, and lists keep only the photo details KodiPrism uses.
 
 ## [1.6.2] - 2026-12-29
 A review of the whole add-on; every bug was reproduced first, the important ones on a real PhotoPrism and a real Kodi.

@@ -26,8 +26,21 @@ class Clock:
         return self.t
 
 
-def guard(clock):
-    return fx.Guard(plugin.xbmc.executeJSONRPC, PROFILE, plugin.Plugin(["x", "1", ""]).log, clock)
+def guard(clock, redraw=None):
+    return fx.Guard(plugin.xbmc.executeJSONRPC, PROFILE, plugin.Plugin(["x", "1", ""]).log, clock, redraw)
+
+
+class Pixel:
+    """Stands for service_main.Redraw."""
+    def __init__(self, works=True):
+        self.works, self.shown, self.times = works, False, 0
+
+    def on(self):
+        self.shown = self.works; self.times += 1
+        return self.works
+
+    def off(self):
+        self.shown = False
 
 
 def show(service, clock, pace, hz=60.0, pictures=12, paused_at=None):
@@ -147,3 +160,43 @@ def test_shuffle_again_replaces_the_list(monkeypatch):
 def test_main_menu_forgets_the_last_search():
     fresh(); WIN["kodiprism.kb_albums"] = "roma"; run("")
     assert "kodiprism.kb_albums" not in WIN
+
+
+@pytest.mark.parametrize("hz", [23.976, 25.0, 29.97, 50.0, 59.94, 60.0, 120.0])
+@pytest.mark.parametrize("stay", [1, 2, 5, 20, 60, 100])
+def test_with_the_moving_pixel_the_time_is_exact_at_every_refresh_rate(hz, stay):
+    kodi(); KODI_SETTINGS[STAY] = stay; clock = Clock(); pixel = Pixel()
+    guard(clock).prepare(True, hz, fx.PACE_GBM, redraw=True); service = guard(clock, pixel)
+    shown = show(service, clock, hz, hz)
+    assert KODI_SETTINGS[STAY] == stay and pixel.shown and pixel.times == 1
+    assert all(abs(x - stay - fx.fade(stay)) < 0.01 for x in shown)
+    service.tick(False)
+    assert KODI_SETTINGS[STAY] == stay and KODI_SETTINGS[FX] is True and not pixel.shown and not os.path.exists(STATE)
+
+
+def test_a_box_that_cannot_keep_up_is_corrected():
+    kodi(); clock = Clock(); guard(clock).prepare(True, 60.0, 92.0, redraw=True); service = guard(clock, Pixel())
+    shown = show(service, clock, 40.0)
+    assert shown[0] > 8 and abs(shown[-1] - 6) < 0.8
+    service.tick(False)
+    assert KODI_SETTINGS[STAY] == 5 and set(json.load(open(PACE_FILE))) == {"60r"}
+
+
+def test_without_the_pixel_the_time_is_corrected_as_before():
+    kodi(); clock = Clock(); guard(clock).prepare(True, 60.0, 92.0, redraw=True); service = guard(clock, Pixel(works=False))
+    assert KODI_SETTINGS[STAY] == 5
+    shown = show(service, clock, 92.0)
+    assert KODI_SETTINGS[STAY] == 7 and abs(shown[-1] - 6) < 0.6
+    service.tick(False)
+    assert KODI_SETTINGS[STAY] == 5
+
+
+def test_the_pace_is_written_once_per_slideshow_and_only_if_it_changed():
+    def once():
+        clock = Clock(); guard(clock).prepare(True, 60.0, 92.0); service = guard(clock); writes = []
+        real = service._write
+        service._write = lambda st, path=None: (writes.append(path), real(st, path) if path else real(st))[1]
+        show(service, clock, 92.0, pictures=40); service.tick(False)
+        return writes.count(PACE_FILE)
+    kodi()
+    assert [once(), once()] == [1, 0]

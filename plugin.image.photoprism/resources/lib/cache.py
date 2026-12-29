@@ -78,7 +78,7 @@ class DiskCache(object):
         # LRU: atime marks last use; mtime marks creation (for TTL). To the hour is enough: a disk write saved per picture
         try:
             st = os.stat(path)
-            if abs(time.time() - max(st.st_atime, st.st_mtime)) > TOUCH_EVERY:
+            if abs(time.time() - st.st_atime) > TOUCH_EVERY:
                 os.utime(path, (time.time(), st.st_mtime))
         except OSError:
             pass
