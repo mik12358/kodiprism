@@ -13,7 +13,7 @@ import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "screenshots"))
 from drive_kodi import builtin, rpc, url  # noqa: E402
-from slideshow_timing import get, put, watch  # noqa: E402
+from slideshow_timing import get, put  # noqa: E402
 
 
 def slide():
@@ -46,9 +46,19 @@ def main(begin):
         builtin("RunPlugin(%s)" % url(action="slideshow", order="newest", q="type:image", begin=begin))
         time.sleep(5)
         asked = [get("slideshow.staytime")]
-        times = watch(45)
+        n = len(open("/tmp/tls.log").readlines())
+        low, end = [], time.time() + 45
+        times, last, t0 = [], None, time.time()
+        while time.time() < end:
+            i = rpc("XBMC.GetInfoLabels", {"labels": ["Slideshow.SlideIndex", "System.FPS"]})
+            low.append(float(i["System.FPS"] or 0))
+            if i["Slideshow.SlideIndex"] != last:
+                times.append(round(time.time() - t0, 1)); last, t0 = i["Slideshow.SlideIndex"], time.time()
+            time.sleep(0.1)
+        reqs = [x.split()[0] for x in open("/tmp/tls.log").readlines()[n:] if " fit_" in x and "KodiPrism" not in x]
         asked.append(get("slideshow.staytime"))
-        print("== pictures delayed by %s s | staytime asked %s | every %s | fps %s" % (delay, asked, times, slide()[2]), flush=True)
+        print("== pictures delayed by %s s | staytime asked %s | every %s | fps lowest %s median %s | requests for %d pictures: GET %d HEAD %d" % (
+            delay, asked, times, min(low), sorted(low)[len(low) // 2], len(times), reqs.count("GET"), reqs.count("HEAD")), flush=True)
         stop()
     os.remove("/tmp/delay")
     builtin("RunPlugin(%s)" % url(action="slideshow", order="newest", q="type:image|video"))
@@ -70,7 +80,7 @@ def main(begin):
     builtin("ActivateScreensaver")
     time.sleep(6)
     out.append(("screensaver", get("slideshow.displayeffects"), slide()[3]))
-    rpc("Input.ExecuteAction", {"action": "noop"}); rpc("Input.Info")
+    rpc("Input.ExecuteAction", {"action": "noop"})
     time.sleep(5)
     out.append(("woken", get("slideshow.displayeffects"), slide()[3]))
     print("== screensaver over a paused slideshow |", out, flush=True)

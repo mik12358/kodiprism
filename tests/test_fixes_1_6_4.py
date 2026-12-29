@@ -105,3 +105,11 @@ def test_errors_in_the_main_menu_close_the_folder(monkeypatch):
         run("")
     monkeypatch.undo(); fresh(); monkeypatch.setattr(plugin.Plugin, "_first_run_prompt", lambda self: 1 / 0)
     run(""); assert LOG["end"] == [False] and LOG["notes"]
+
+
+def test_slideshow_pictures_carry_no_info_tag(monkeypatch):
+    """Kodi downloads a picture with an info tag twice, the second time with the screen standing still."""
+    fresh(); used = []; real = plugin.xbmcgui.ListItem.getPictureInfoTag
+    monkeypatch.setattr(plugin.xbmcgui.ListItem, "getPictureInfoTag", lambda s: used.append(1) or real(s))
+    run("?action=photos&slideshow=1&order=newest"); assert LOG["items"] and not used
+    fresh(); run("?action=photos"); assert used
