@@ -99,7 +99,7 @@ def test_back_to_search_results_does_not_ask_again(action, text, found):
         assert found in [i[0] for i in LOG["items"]], left
     for fresh_start in (BASE, BASE + "?action=albums&type=album", "", "library://video/"):   # a new search does ask
         SCREEN["Container.FolderPath"] = fresh_start; run("?action=" + action)
-        assert found not in [i[0] for i in LOG["items"]], fresh_start
+        assert ("category", "asked again") in LOG["text"], fresh_start
 
 
 def test_search_asks_once_when_the_session_has_expired(monkeypatch):

@@ -44,6 +44,7 @@ docs/knowledge.md          API facts, Kodi patterns, design decisions, testing r
                            live.yml (real PhotoPrism in Docker; manual + weekly, never blocking; report in annotations)
                            live-immich.yml (real Immich 4/3/2 + real Kodi: tests/live_immich.py; manual; knowledge.md §24)
                            live-bugs.yml (behaviours mocks cannot prove, real PhotoPrism + Kodi: tests/live_bugs.py; manual; knowledge.md §25)
+                           live-jxl.yml (JPEG XL through a real PhotoPrism: tests/live_jxl.py; manual)
                            live4k.yml (picture sizes per PhotoPrism configuration; manual)
                            pages.yml (publishes site/ to GitHub Pages on changes to site/)
                            screenshots.yml (real Kodi 21 + PhotoPrism -> site/screenshots, add-on screenshots,
