@@ -22,6 +22,10 @@ def where():
     return {k: v for k, v in b.items() if v}, i
 
 
+def extra_hash():
+    return open("/tmp/video_hash").read().strip()
+
+
 def main(log, *extra):
     for _ in range(120):
         try:
@@ -62,6 +66,18 @@ def main(log, *extra):
     builtin("RunPlugin(%s)" % url(action="slideshow", q="type:image", order="oldest"))
     time.sleep(12)
     print("== slideshow over self-signed HTTPS |", where())
+    rpc("Input.ExecuteAction", {"action": "stop"})
+    time.sleep(3)
+    rpc("Player.Open", {"item": {"file": url(action="play", hash=extra_hash())}})
+    time.sleep(6)
+    print("== video over self-signed HTTPS |", rpc("XBMC.GetInfoLabels", {"labels": ["Player.Time", "VideoPlayer.VideoResolution"]}))
+    rpc("Input.ExecuteAction", {"action": "stop"})
+    time.sleep(3)
+    builtin("RunPlugin(%s)" % url(action="slideshow", q="type:video", order="oldest"))
+    for _ in range(3):
+        time.sleep(7)
+        print("== slideshow of videos |", where()[0], rpc("XBMC.GetInfoLabels", {"labels": [
+            "Player.Time", "Player.Filename", "Slideshow.SlideIndex"]}))
     rpc("Input.ExecuteAction", {"action": "stop"})
     time.sleep(2)
     lines = open(log).read().splitlines()

@@ -37,6 +37,9 @@ def make(out):
     p = jpg("IMG_0001.jpg", "2024:08:01 10:00:00")
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=640x480:rate=30", "-t", "2",
                     "-c:v", "libx264", "-pix_fmt", "yuv420p", p[:-4] + ".mov"], check=True)
+    for n in (1, 2):
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=640x480:rate=30", "-t", "15",
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", os.path.join(out, "video_%d.mp4" % n)], check=True)
     subprocess.run(["exiftool", "-q", "-overwrite_original", "-QuickTime:CreateDate=2024:08:01 10:00:00", p[:-4] + ".mov"])
 
 
@@ -79,6 +82,13 @@ def check(state):
         if p["FileName"].startswith(("rotated", "midnight")):
             print("== ", p["FileName"], "|", p["Width"], p["Height"], "fit_1280", shape(a, a.thumb_url(p["Hash"], "fit_1280")),
                   "TakenAt", p.get("TakenAt"), "TakenAtLocal", p.get("TakenAtLocal"), "TimeZone", p.get("TimeZone"))
+    for p in full["items"]:
+        if p["Type"] in ("video", "live"):  # a page border can leave a video with only its JPEG file
+            for name, hh in (("own hash", a.video_hash(p)), ("JPEG hash", p["Hash"])):
+                r = requests.get(a.video_url(hh), headers={"Range": "bytes=0-15"}, timeout=60)
+                print("== video by", name, p["Type"], "|", r.status_code, r.headers.get("content-type"), r.content[4:8])
+    print("== slideshow list |", [(p["FileName"], a.file_type(p)) for p in a.unique(a.photos(
+        count=100, q="type:image|raw|live|animated|vector", order="random")["items"])])
     h = full["items"][0]["Hash"]
     print("== wrong preview token |", requests.get("%s/api/v1/t/%s/nope/fit_720" % (a.base, h), timeout=30).status_code)
     print("== unknown picture |", shape(a, a.thumb_url("0" * 40, "tile_500")))

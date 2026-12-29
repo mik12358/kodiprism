@@ -50,6 +50,8 @@ jobs:
           from resources.lib import api
           a = api.PhotoPrism(os.environ["PP_URL"]); a.login_password("admin", os.environ["PP_PASS"])
           ids = [p["UID"] for p in a.photos(count=50)["items"]]
+          v = a.photos(count=5, q="type:video")["items"][0]
+          open("/tmp/video_hash", "w").write(a.video_hash(v))
           for t in ("Alpha", "Beta"):
               alb = a._req("POST", "/albums", body={"Title": t}); a._req("POST", "/albums/%s/photos" % alb["UID"], body={"photos": ids})
           PY

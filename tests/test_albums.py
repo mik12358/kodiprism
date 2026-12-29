@@ -1,6 +1,6 @@
 """Album catalogue, ordering, search and slideshow (1.1.0)."""
 
-from support import LOG, KBCFG, SELECT, BIG, HITS, MODE, cat, check, run, read_log, fresh, labels, PQ
+from support import search, LOG, KBCFG, SELECT, BIG, HITS, MODE, cat, check, run, read_log, fresh, labels, PQ
 
 
 def test_pure_functions():
@@ -43,10 +43,10 @@ def test_other_sort_modes():
 
 def test_search_albums():
     """Search albums by title or place, ignoring case and accents."""
-    fresh(); KBCFG["text"] = "cafe"; run("?action=search_albums")
-    check(labels() == ["Café del Mar (10)"] and ("category", "Search: cafe") in LOG["text"] and LOG["end"] == [True], "search albums: 'cafe' finds 'Café del Mar'")
-    KBCFG["text"] = "piemonte"; run("?action=search_albums"); check(labels() == ["Langhe (47)"], "search albums also matches the place")
-    KBCFG["text"] = "zzz"; run("?action=search_albums")
+    fresh(); KBCFG["text"] = "cafe"; search("?action=search_albums")
+    check(labels() == ["Café del Mar (10)"] and ("category", "cafe") in LOG["text"] and LOG["end"] == [True], "search albums: 'cafe' finds 'Café del Mar'")
+    KBCFG["text"] = "piemonte"; search("?action=search_albums"); check(labels() == ["Langhe (47)"], "search albums also matches the place")
+    KBCFG["text"] = "zzz"; search("?action=search_albums")
     check(labels() == [] and any("No albums found" in n for n in LOG["notes"]) and LOG["end"] == [True], "search albums: no result -> message, empty list")
     KBCFG["ok"] = False; run("?action=search_albums"); check(LOG["end"] == [False] and labels() == [], "search albums cancelled -> nothing listed")
     run("?action=albums&type=album&q=roma"); check(labels() == ["Città di Roma (22)"], "albums list accepts q= directly (used by 'Next page')")
