@@ -88,10 +88,10 @@ def test_pan_zoom_via_plugin():
     check(fx_calls() == [] and KODI_SETTINGS["slideshow.displayeffects"] is True and len(LOG["builtin"]) == 1 and "service is not running" in read_log(),
           "pan/zoom: background service not running -> Kodi setting untouched, slideshow still starts, warning logged")
     fresh(); kodi(); WIN[fx.SERVICE_PROP] = "1"; run("?action=slideshow")
-    check(KODI_SETTINGS["slideshow.displayeffects"] is False and json.load(open(STATE))["value"] is True and len(LOG["builtin"]) == 1, "pan/zoom switched off before the slideshow, previous value saved")
-    run("?action=slideshow"); check(json.load(open(STATE))["value"] is True and KODI_SETTINGS["slideshow.displayeffects"] is False, "second slideshow keeps the ORIGINAL saved value")
+    check(KODI_SETTINGS["slideshow.displayeffects"] is False and json.load(open(STATE))["restore"][fx.SETTING_ID] is True and len(LOG["builtin"]) == 1, "pan/zoom switched off before the slideshow, previous value saved")
+    run("?action=slideshow"); check(json.load(open(STATE))["restore"][fx.SETTING_ID] is True and KODI_SETTINGS["slideshow.displayeffects"] is False, "second slideshow keeps the ORIGINAL saved value")
     fresh(); kodi(); WIN[fx.SERVICE_PROP] = "1"; KODI_SETTINGS["slideshow.displayeffects"] = False; run("?action=slideshow")
-    check(not os.path.exists(STATE) and not any(c[0] == "Settings.SetSettingValue" for c in RPC["calls"]), "effects already off: nothing changed, nothing to restore")
+    check(KODI_SETTINGS["slideshow.displayeffects"] is False and fx.SETTING_ID not in json.load(open(STATE))["restore"], "effects already off: only the display time is corrected")
     fresh(disable_pan_zoom="false"); kodi(); WIN[fx.SERVICE_PROP] = "1"; run("?action=slideshow")
     check(fx_calls() == [] and len(LOG["builtin"]) == 1, "option turned off: no JSON-RPC about pan/zoom at all")
     fresh(); kodi(fail_get=True); WIN[fx.SERVICE_PROP] = "1"; run("?action=slideshow")

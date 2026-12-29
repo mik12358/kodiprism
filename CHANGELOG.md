@@ -2,6 +2,18 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/). Versions follow `addon.xml`.
 
+## [1.6.3] - 2026-12-29
+### Fixed
+- **Slideshow pictures now stay on screen for the time set in Kodi** (Settings > Player > Pictures). Kodi counts that
+  time in frames and runs too fast when the picture does not move, so with pan and zoom off (KodiPrism's default) 5
+  seconds lasted about 3 on LibreELEC, and 12 on a PC. KodiPrism corrects the time while its slideshow runs, measures
+  the real pace to refine it, and puts your value back at the end. Measured in a real Kodi 21, set to 5 s, one picture
+  every: LibreELEC-style graphics 4.1 s before, 5.8 s now (6.0 is right: 5 s plus Kodi's 1 s cross-fade); PC 13.5 s
+  before, 5.6 s now.
+- *Shuffle again*: Back now leaves the random photos instead of walking through every earlier draw.
+- Starting a slideshow no longer touches the thumbnail cache (thousands of small disk writes on big libraries).
+- After going back to the main menu, a search always starts with an empty keyboard.
+
 ## [1.6.2] - 2026-12-29
 A review of the whole add-on; every bug was reproduced first, the important ones on a real PhotoPrism and a real Kodi.
 ### Fixed

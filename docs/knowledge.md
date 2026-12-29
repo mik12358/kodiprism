@@ -465,3 +465,26 @@ Whole-code review, then each suspect reproduced: on a real PhotoPrism 261029 and
   files keep a P3 profile, which Kodi ignores. The "original" of such a photo is that JPEG too.
 - Known limit, not fixed: *Slideshow from here* starts from the first picture when the chosen one is beyond the
   slideshow limit (2000 by default).
+
+## 26. Slideshow display time (1.6.3, 2026-12-29) [verified]
+- **Kodi counts frames, not seconds** (21.3 and master, `CSlideShowPic`): display = `staytime x refresh rate` frames,
+  cross-fade = 20 % of that (at most 3 s). `CSlideShowPic::Process` adds one per loop. When something is redrawn the
+  loop waits for the screen; when nothing changes (still picture, no pan/zoom) it only sleeps: **10 ms on GBM**
+  (`WinSystemGbmGLESContext::PresentRender`), **40 ms** with the generic GL/GLES path. So the still time is wrong
+  whenever *Use pan and zoom effects* is off, in any Kodi slideshow, not just ours.
+- Measured (`slideshow-timing.yml`, staytime 5, 60 Hz, seconds between pictures; 6.0 is right):
+
+  | | effects on | effects off | KodiPrism 1.6.3 |
+  |---|---|---|---|
+  | GBM (as LibreELEC) | 6.0 | **4.1** | 5.8 (asks Kodi for 7) |
+  | X11 (software GL) | ~10 (too slow to draw) | **13.5** | 5.6 (asks Kodi for 2) |
+
+  Also on GBM: 3 s -> 3.3 (right: 3.6), 10 s -> 12.3 (right: 12). At 30 Hz the error would be bigger (untested).
+- **Correction** (`slideshow_fx.py`): `corrected_stay()` picks the whole number of seconds that gives the right period
+  for the known pace; `Pace` measures it in the service from `Slideshow.SlideIndex` changes (median, skips and pauses
+  ignored) and stores it per refresh rate in `slideshow_pace.json`. Kodi reads the setting for every picture, so a
+  change takes effect two pictures later. Kodi only accepts whole seconds: up to ~10 % off for short times.
+- **Running Kodi's GBM path in CI:** `modprobe vkms` (virtual display, needs linux-modules-extra), unbind the other
+  DRM driver, run Kodi as root with no `DISPLAY` ("not allowed to run GBM under a window manager").
+- `tests/live_crawl.py`: about 300 folders, slideshow lists and videos on a real PhotoPrism with three
+  configurations: no error, no duplicate, every thumbnail/picture/video is really one.
