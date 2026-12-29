@@ -26,7 +26,7 @@ class H(http.server.BaseHTTPRequestHandler):
         except urllib.error.HTTPError as e:
             r = e
         body = r.read()
-        if "/fit_" in self.path and os.path.exists("/tmp/delay") and "KodiPrism" not in str(self.headers.get("User-Agent")):
+        if self.command == "GET" and "/fit_" in self.path and os.path.exists("/tmp/delay") and "KodiPrism" not in str(self.headers.get("User-Agent")):
             time.sleep(float(open("/tmp/delay").read()))
         with open(log, "a") as fh:
             fh.write("%s %s %s %d\n" % (self.command, self.path.split("/")[-1][:40], self.headers.get("User-Agent"), r.status))

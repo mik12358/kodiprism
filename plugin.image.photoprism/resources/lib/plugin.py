@@ -797,14 +797,11 @@ class Plugin(object):
                 taken = api.taken(p)
                 if taken:
                     li.setLabel2(catalog.day(taken))
-                # No picture info tag in a slideshow: for every picture that has one Kodi downloads the whole file a second
-                # time to look for EXIF data (PhotoPrism's previews have none), and the screen stands still meanwhile.
-                if taken and not flat:
                     try:
                         li.getPictureInfoTag().setDateTimeTaken(taken.replace("Z", ""))
                     except (AttributeError, RuntimeError):
                         pass
-                if p.get("Width") and p.get("Height") and not flat:
+                if p.get("Width") and p.get("Height"):
                     try:
                         li.getPictureInfoTag().setResolution(int(p["Width"]), int(p["Height"]))
                     except (AttributeError, RuntimeError, ValueError):
