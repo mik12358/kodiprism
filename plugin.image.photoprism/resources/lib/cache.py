@@ -7,6 +7,7 @@ import threading
 import time
 
 _lock = threading.Lock()
+TOUCH_EVERY = 3600  # seconds
 TMP_AGE = 3600  # seconds after which a leftover temporary file is removed
 
 
@@ -15,6 +16,8 @@ def validate_dir(path):
     if not path or "://" in path:  # smb://, nfs://...: Python cannot write there (it would create a local "smb:" folder)
         return False
     try:
+        if os.path.isdir(os.path.join(path, "meta")) and os.access(path, os.W_OK | os.X_OK):
+            return True  # in use already: no test file, this runs every time a folder is opened
         if not os.path.isdir(path):
             os.makedirs(path, exist_ok=True)
         probe = os.path.join(path, ".pp_write_test_%d" % os.getpid())
@@ -72,10 +75,11 @@ class DiskCache(object):
 
     @staticmethod
     def _touch(path):
-        # LRU: atime marks last use; mtime marks creation (for TTL)
+        # LRU: atime marks last use; mtime marks creation (for TTL). To the hour is enough: a disk write saved per picture
         try:
             st = os.stat(path)
-            os.utime(path, (time.time(), st.st_mtime))
+            if abs(time.time() - max(st.st_atime, st.st_mtime)) > TOUCH_EVERY:
+                os.utime(path, (time.time(), st.st_mtime))
         except OSError:
             pass
 
@@ -101,6 +105,13 @@ class DiskCache(object):
             return None
         self._touch(p)
         return data
+
+    def json_age(self, key):
+        """Seconds since an entry was written, None when there is none."""
+        try:
+            return time.time() - os.stat(self._path("meta", key, ".json")).st_mtime if self.enabled else None
+        except OSError:
+            return None
 
     def set_json(self, key, value):
         if not self.enabled:

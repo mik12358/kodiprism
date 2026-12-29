@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """How long does Kodi really show each slideshow picture? (Kodi running, JSON-RPC on :8080)
 
-    python3 tools/slideshow_timing.py <pictures folder> <seconds to watch> <case>...
+    python3 tools/slideshow_timing.py <pictures folder> <shortest time to watch> <case>...
     case: plain:<effects 0|1>:<stay seconds>   Kodi's own slideshow over the folder
           addon:<effects 0|1>:<stay seconds>   KodiPrism's slideshow of all photos
+          still:<effects 0|1>:<stay seconds>   the same with the fallback method (no pixel kept moving)
 
 Prints the seconds between picture changes. Kodi counts in frames, so a wrong frame pace gives wrong seconds.
 """
@@ -55,17 +56,19 @@ def main(folder, seconds, *cases):
         kind, fx, stay = case.split(":")
         put("slideshow.displayeffects", fx == "1")
         put("slideshow.staytime", int(stay))
+        builtin("ClearProperty(kodiprism.redraw,home)" if kind == "still" else "SetProperty(kodiprism.redraw,1,home)")
         time.sleep(1)
         builtin("SlideShow(%s,notrandom)" % folder if kind == "plain"
                 else "RunPlugin(%s)" % url(action="slideshow", order="oldest"))
         time.sleep(3)
         during = (get("slideshow.displayeffects"), get("slideshow.staytime"))
-        times = watch(int(seconds))
+        times = watch(max(int(seconds), 5.5 * int(stay)))
         late = (get("slideshow.displayeffects"), get("slideshow.staytime"))
         rpc("Input.ExecuteAction", {"action": "stop"})
         time.sleep(5)
-        print("== %s | seconds per picture %s | effects/stay during %s, later %s, after %s" % (
-            case, times, during, late, (get("slideshow.displayeffects"), get("slideshow.staytime"))), flush=True)
+        mid = sorted(times[1:])[len(times[1:]) // 2] if len(times) > 1 else 0
+        print("== %s | every %.1f s, right is %.1f | %s | effects/stay during %s, later %s, after %s" % (
+            case, mid, int(stay) + min(0.2 * int(stay), 3), times[:14], during, late, (get("slideshow.displayeffects"), get("slideshow.staytime"))), flush=True)
 
 
 if __name__ == "__main__":

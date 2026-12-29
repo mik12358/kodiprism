@@ -11,6 +11,11 @@ import requests
 PICTURE_MAGIC = (b"\xff\xd8", b"\x89PNG", b"GIF8", b"RIFF")  # JPEG, PNG, GIF, WebP
 
 
+PHOTO_FIELDS = ("UID", "Hash", "Title", "Type", "Description", "Duration", "TakenAt", "TakenAtLocal", "Width", "Height",
+                "OriginalName", "FileName")
+FILE_FIELDS = ("Hash", "FileType", "Video", "MediaType")
+
+
 class ApiError(Exception):
     pass
 
@@ -243,7 +248,9 @@ class PhotoPrism(object):
             p["q"] = q
         if album:
             p["s"] = album
-        return self._req("GET", "/photos", params=p, with_rows=True)
+        res = self._req("GET", "/photos", params=p, with_rows=True)
+        res["items"] = [self.slim(i) for i in res["items"] if isinstance(i, dict)]
+        return res
 
     def last_photo_date(self, album_uid):
         """When the newest photo of an album was taken ('' when the album is empty)."""
@@ -251,6 +258,14 @@ class PhotoPrism(object):
         return self.taken(items[0]) if items else ""
 
     # ---- helpers ----
+    @staticmethod
+    def slim(photo):
+        """Only the fields KodiPrism uses: PhotoPrism sends several KB per photo, all of which would go to the cache."""
+        out = {k: photo[k] for k in PHOTO_FIELDS if k in photo}
+        if isinstance(photo.get("Files"), list):
+            out["Files"] = [{k: f[k] for k in FILE_FIELDS if k in f} for f in photo["Files"] if isinstance(f, dict)]
+        return out
+
     @staticmethod
     def taken(photo):
         """Local time of the photo. TakenAt is UTC: just after midnight it is the day before."""
