@@ -32,7 +32,9 @@ jobs:
           sudo apt-get install -y -q libjxl-tools ffmpeg libimage-exiftool-perl flatpak xvfb > /dev/null
           if [ "${{ matrix.windowing }}" = gbm ]; then
             sudo apt-get install -y -q linux-modules-extra-$(uname -r) > /dev/null || true
-            sudo modprobe vkms && sleep 2; ls -l /dev/dri || true; sudo chmod a+rw /dev/dri/* /dev/tty0 /dev/tty1 || true
+            for c in /sys/class/drm/card?; do  # only the virtual display must be left
+              d=$(readlink -f $c/device); b=$(basename $d); drv=$(readlink -f $d/driver); echo "$c $b $drv"; echo $b | sudo tee $drv/unbind > /dev/null || true; done
+            sudo modprobe vkms enable_cursor=1 enable_overlay=1 && sleep 2; ls -l /dev/dri || true; sudo chmod a+rw /dev/dri/* /dev/tty0 /dev/tty1 || true
           fi
       - run: python3 tests/live_bugs.py make /tmp/pp/originals
       - name: PhotoPrism
@@ -87,7 +89,7 @@ jobs:
           E="--env=LIBGL_ALWAYS_SOFTWARE=1 --env=KODI_AE_SINK=NULL --filesystem=/tmp/pics:ro"
           if [ "${{ matrix.windowing }}" = gbm ]; then
             sudo systemctl stop getty@tty1 || true
-            sudo -i sh -c "XDG_RUNTIME_DIR=/run/user/0 dbus-run-session flatpak run --device=all --filesystem=/run/udev:ro $E tv.kodi.Kodi --windowing=gbm" > /tmp/kodi.out 2>&1 &
+            sudo -i sh -c "XDG_RUNTIME_DIR=/run/user/0 dbus-run-session flatpak run --device=all --filesystem=/run/udev:ro $E tv.kodi.Kodi --windowing=gbm --debug" > /tmp/kodi.out 2>&1 &
           else
             sudo chown -R $USER $H/.var
             Xvfb :99 -screen 0 1920x1080x24 +extension GLX +render -noreset > /dev/null 2>&1 &
@@ -95,6 +97,6 @@ jobs:
             flatpak run $E tv.kodi.Kodi --windowing=x11 -fs > /tmp/kodi.out 2>&1 &
           fi
           timeout 900 python3 tools/slideshow_timing.py /tmp/pics 60 plain:1:5 plain:0:5 addon:1:5 addon:0:5 addon:1:3 addon:1:10 || true
-          echo "--- windowing"; sudo cat $K/temp/kodi.log | cut -c1-220 | grep -v "addon\|ActiveAE\|Python" | tail -${{ matrix.windowing == 'gbm' && 45 || 1 }}
+          echo "--- windowing"; sudo cat $K/temp/kodi.log | cut -c1-220 | grep -v "addon\|ActiveAE\|Python" | grep -i "gbm\|drm\|egl\|windowing\|libinput\|GL_\|vsync\|slideshow\|kodiprism" | head -${{ matrix.windowing == 'gbm' && 60 || 1 }}
           sudo cat /sys/class/drm/card*/device/uevent 2>/dev/null | head; ls /sys/class/drm
           echo "--- log"; tail -12 /tmp/kodi.out; sudo grep -i -E "gbm|drm|KodiPrism|photoprism.*(error|warn)|error" $K/temp/kodi.log | grep -v -i "ActiveAE\|jsonrpc" | cut -c1-200 | head -40
