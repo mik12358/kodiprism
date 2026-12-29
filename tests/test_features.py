@@ -93,7 +93,7 @@ def test_pan_zoom_via_plugin():
     fresh(); kodi(); WIN[fx.SERVICE_PROP] = "1"; KODI_SETTINGS["slideshow.displayeffects"] = False; run("?action=slideshow")
     check(KODI_SETTINGS["slideshow.displayeffects"] is False and fx.SETTING_ID not in json.load(open(STATE))["restore"], "effects already off: only the display time is corrected")
     fresh(disable_pan_zoom="false"); kodi(); WIN[fx.SERVICE_PROP] = "1"; run("?action=slideshow")
-    check(fx_calls() == [] and len(LOG["builtin"]) == 1, "option turned off: no JSON-RPC about pan/zoom at all")
+    check(not any(c[0] == "Settings.SetSettingValue" for c in RPC["calls"]) and not os.path.exists(STATE) and len(LOG["builtin"]) == 1, "option turned off: no Kodi setting is changed")
     fresh(); kodi(fail_get=True); WIN[fx.SERVICE_PROP] = "1"; run("?action=slideshow")
     check(not os.path.exists(STATE) and len(LOG["builtin"]) == 1 and "Cannot read Kodi setting" in read_log(), "cannot read the Kodi setting: left alone, warning, slideshow starts")
     fresh(); kodi(fail_set=True); WIN[fx.SERVICE_PROP] = "1"; run("?action=slideshow")
