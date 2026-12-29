@@ -11,7 +11,7 @@ Owner: Michele (`mik12358`). Target setup: LibreELEC (Omega) 12.2.1 / Kodi 21 ag
 The first version was generated entirely by Claude Opus; the owner made the first commit by hand (the LICENSE).
 
 ## Current status (keep this section honest and up to date)
-- Version **1.6.3** (see `CHANGELOG.md`); repository add-on `repository.kodiprism` 1.0.1. License **GPL-3.0** (`LICENSE`, mirrored in `addon.xml`).
+- Version **1.6.4** (see `CHANGELOG.md`); repository add-on `repository.kodiprism` 1.0.1. License **GPL-3.0** (`LICENSE`, mirrored in `addon.xml`).
 - Verified in automation: unit/integration tests with mocked `xbmc*` modules against a fake PhotoPrism
   server (pytest: `tests/test_*.py`, shared code in `tests/support.py`, state reset in `tests/conftest.py`), offline static
   checks (`tests/test_static.py`), Hypothesis properties, pyflakes, mypy+Kodistubs.

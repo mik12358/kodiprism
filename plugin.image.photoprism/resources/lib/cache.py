@@ -49,8 +49,11 @@ class DiskCache(object):
         self.ttl = int(ttl_hours) * 3600
         self.enabled = enabled and bool(root)
         if self.enabled:
-            for sub in ("meta", "img"):
-                os.makedirs(os.path.join(root, sub), exist_ok=True)
+            try:
+                for sub in ("meta", "img"):
+                    os.makedirs(os.path.join(root, sub), exist_ok=True)
+            except OSError:  # full or read-only disk: work without a cache
+                self.enabled = False
 
     @staticmethod
     def _key(key):

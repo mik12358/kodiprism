@@ -68,12 +68,12 @@ def test_test_connection_variants():
 
 
 def test_failures_close_the_directory():
-    """Failures and cancellations close the directory; unknown actions are ignored."""
+    """Failures and cancellations close the directory; unknown actions too."""
     fresh(server_url="127.0.0.1:%d" % DEAD); KBCFG["text"] = "x"; run("?action=search_albums")
     check(LOG["end"] == [False] and "Connection refused" in notes(), "search albums with the server down -> notification and directory closed as failed")
     fresh(); KBCFG["ok"] = False; run("?action=search"); check(LOG["end"] == [False] and labels() == [], "photo search cancelled -> directory closed as failed")
     fresh(); run("?action=play"); check(LOG["resolved"] and LOG["resolved"][-1][0] is False and "Unexpected error" in notes(), "play without a video hash -> failed resolve + notification, no crash")
-    fresh(); run("?action=nonsense"); check("Unknown action" in read_log() and LOG["end"] == [], "unknown action is logged and ignored")
+    fresh(); run("?action=nonsense"); check("Unknown action" in read_log() and LOG["end"] == [False], "unknown action is logged, the directory closed")
 
 
 def test_next_page_and_original_size():

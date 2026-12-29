@@ -503,3 +503,17 @@ Whole-code review, then each suspect reproduced: on a real PhotoPrism 261029 and
   DRM driver, run Kodi as root with no `DISPLAY` ("not allowed to run GBM under a window manager").
 - `tests/live_crawl.py`: about 300 folders, slideshow lists and videos on a real PhotoPrism with three
   configurations: no error, no duplicate, every thumbnail/picture/video is really one.
+
+## 27. Review for 1.6.4 (2026-12-29)
+- **Time between pictures is not the frame rate** when pictures arrive late: with the moving pixel the service trusts
+  `System.FPS` only (`Fps`: median of 15 readings, small variations ignored); `Pace` (index changes) is the fallback.
+- **Slideshow window** [verified, Kodi 21.3]: videos of a slideshow play *inside* `slideshow` (`Window.IsActive(slideshow)`
+  stays true, `fullscreenvideo` is not used); the built-in dim screensaver leaves it active too. Only screensavers with a
+  window of their own replace it: `service_loop(is_covered)` (unit-tested only).
+- *Slideshow from here*: `begin` is passed to the flat list, which reads on until it finds the photo. [verified: photo 130+
+  with a limit of 100, over self-signed HTTPS]
+- **Dead end, do not retry:** leaving out the picture info tag in slideshows to avoid `CPictureInfoTag::Load` at every
+  picture. `CGUIWindowSlideShow::Add` creates the tag itself, and since PhotoPrism answers 404 to HEAD Kodi stops there:
+  one GET per picture with or without our tag (measured).
+- Test proxy: delay only GET (`tools/tls_proxy.py`, `/tmp/delay`); delaying HEAD blocks Kodi's interface thread and looks
+  like an add-on bug.

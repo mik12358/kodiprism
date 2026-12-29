@@ -61,7 +61,9 @@ def run():
                                   lambda: xbmc.getCondVisibility("Window.IsActive(slideshow)"),
                                   lambda: (xbmc.getInfoLabel("Slideshow.SlideIndex"),
                                            xbmc.getCondVisibility("Slideshow.IsPaused"),
-                                           xbmc.getInfoLabel("System.FPS")))
+                                           xbmc.getInfoLabel("System.FPS")),
+                                  lambda: xbmc.getCondVisibility("Window.IsActive(fullscreenvideo) | "
+                                                                 "Window.IsActive(screensaver) | System.ScreenSaverActive"))
     finally:
         home.clearProperty(slideshow_fx.SERVICE_PROP)
         home.clearProperty(slideshow_fx.REDRAW_PROP)
