@@ -2,6 +2,22 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/). Versions follow `addon.xml`.
 
+## [1.6.4] - 2026-12-29
+Another review of the whole add-on. Each bug was reproduced or traced in the code before fixing it, and has its own test.
+### Fixed
+- **Display time with a slow network** (introduced in 1.6.3): when pictures took longer to arrive than the time set in
+  Kodi, KodiPrism took it for a slow box and asked for shorter and shorter times (3 seconds became 1). It now relies on
+  the frame rate Kodi reports, which does not depend on the network.
+- ***Slideshow from here* on a photo beyond the slideshow limit** (2000 by default) started from the first photo of the
+  list. It now starts from the chosen one. The same happened with size *original* on files Kodi cannot decode (HEIC,
+  RAW...), and when the PhotoPrism session had expired in the meantime.
+- If a screensaver with its own window appears over a paused slideshow, pan and zoom stays off when the slideshow is back.
+- An empty *Folders*, *Moments* or *Calendar* list now says so instead of just showing nothing.
+- A full or read-only disk no longer stops the add-on: it works without the cache.
+- An app password with impossible characters gives a clear message instead of "unexpected error".
+- Two KodiPrism processes writing the session at the same time could cause an extra login.
+- An error in the main menu, or an unknown address, closes the folder properly.
+
 ## [1.6.3] - 2026-12-29
 ### Fixed
 - **Slideshow pictures now stay on screen for the time set in Kodi** (Settings > Player > Pictures), at every refresh
