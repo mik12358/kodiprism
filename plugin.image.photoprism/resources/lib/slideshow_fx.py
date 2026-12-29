@@ -113,6 +113,30 @@ class Pace(object):
         return sorted(self.found)[len(self.found) // 2] if len(self.found) >= self.ENOUGH else None
 
 
+class Fps(object):
+    """The frames per second Kodi says it draws (updated every second); only meaningful while the screen is kept busy."""
+    WAIT, READS = 2.0, 5
+
+    def __init__(self):
+        self.next, self.found = None, []
+
+    def feed(self, now, label):
+        if self.next is None:
+            self.next = now + self.WAIT  # the first picture is still being loaded
+        if now < self.next:
+            return None
+        self.next = now + 1.0
+        try:
+            value = float(str(label).replace(",", "."))
+        except ValueError:
+            return None
+        self.found.append(value)
+        if len(self.found) < self.READS:
+            return None
+        pace = sorted(self.found[-self.READS:])[self.READS // 2]
+        return pace if PACE_MIN <= pace <= PACE_MAX else None
+
+
 class Guard(object):
     def __init__(self, execute, profile_dir, log, clock=time.time, redraw=None):
         self.execute = execute
@@ -123,6 +147,7 @@ class Guard(object):
         self.seen_active = False
         self._ts = None  # which prepare() the service is watching
         self._pace = None
+        self._fps = None
         self._learned = None      # (key, pace) to remember when the slideshow ends
         self.redraw = redraw      # service only: .on() -> bool, .off()
 
@@ -251,7 +276,7 @@ class Guard(object):
                     self.log.debug("Slideshow pace not saved: %s" % e)
         self.restore()
 
-    def tick(self, slideshow_active, index="", paused=False):
+    def tick(self, slideshow_active, index="", paused=False, fps=""):
         """Returns True while the pace is being measured (then call again soon)."""
         st = self._read()
         if not st:
@@ -263,7 +288,7 @@ class Guard(object):
             self._pace = None
         if slideshow_active:
             self.seen_active = True
-            return self._measure(st, index, paused)
+            return self._measure(st, index, paused, fps)
         if self.seen_active:
             self._end()                                       # the slideshow has just ended
         elif self.clock() - st.get("ts", 0) > GRACE:
@@ -283,7 +308,7 @@ class Guard(object):
         p["asked"] = asked
         return True
 
-    def _measure(self, st, index, paused):
+    def _measure(self, st, index, paused, fps):
         p = st.get("pace")
         if not isinstance(p, dict):
             return False
@@ -294,12 +319,16 @@ class Guard(object):
                     self._write(st)
                     self._ask(st, corrected_stay(p["stay"], p["hz"], self.known_pace(p["hz"], p.get("guess", PACE_OTHER))))
                 self._pace = Pace(p["asked"], p["hz"])
+                self._fps = Fps() if p.get("redraw") else None
             pace = self._pace.feed(self.clock(), index, paused)
+            if self._fps and pace is None:  # with the pixel Kodi itself knows, long before three pictures have passed
+                pace = self._fps.feed(self.clock(), fps)
             if pace is None:
                 return True
+            self._fps = None
             if p.get("redraw") and abs(pace / p["hz"] - 1) < SAME:
                 pace = p["hz"]  # the box keeps up: Kodi is right, the difference is the precision of the measure
-            if p["stay"] >= LEARN_FROM:
+            if p["stay"] >= LEARN_FROM or p.get("redraw"):
                 self._learned = (self._key(p["hz"], p.get("redraw")), pace)
             if self._ask(st, corrected_stay(p["stay"], p["hz"], pace)):
                 self.log.info("Slideshow: Kodi really runs at %.0f frames/s, not %.0f: display time %d s now asked as %d s"
@@ -310,12 +339,12 @@ class Guard(object):
         return True
 
 
-def service_loop(guard, monitor, is_slideshow_active, slide=lambda: ("", False)):
+def service_loop(guard, monitor, is_slideshow_active, slide=lambda: ("", False, "")):
     """Body of service.py: restore leftovers, then watch until Kodi exits."""
     guard.restore()
     while not monitor.abortRequested():
         active = is_slideshow_active()
-        measuring = guard.tick(active, *(slide() if active else ("", False)))
+        measuring = guard.tick(active, *(slide() if active else ("", False, "")))
         if monitor.waitForAbort(0.2 if measuring else 1):
             break
     if guard.redraw:

@@ -60,7 +60,8 @@ def run():
         slideshow_fx.service_loop(guard, xbmc.Monitor(),
                                   lambda: xbmc.getCondVisibility("Window.IsActive(slideshow)"),
                                   lambda: (xbmc.getInfoLabel("Slideshow.SlideIndex"),
-                                           xbmc.getCondVisibility("Slideshow.IsPaused")))
+                                           xbmc.getCondVisibility("Slideshow.IsPaused"),
+                                           xbmc.getInfoLabel("System.FPS")))
     finally:
         home.clearProperty(slideshow_fx.SERVICE_PROP)
         home.clearProperty(slideshow_fx.REDRAW_PROP)

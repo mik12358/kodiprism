@@ -43,7 +43,7 @@ class Pixel:
         self.shown = False
 
 
-def show(service, clock, pace, hz=60.0, pictures=12, paused_at=None):
+def show(service, clock, pace, hz=60.0, pictures=12, fps=""):
     """A slideshow in a Kodi that really runs at `pace` frames per second. Returns the seconds between pictures."""
     shown, loaded = [], [KODI_SETTINGS[STAY]] * 2      # the picture on screen and the next one are already loaded
     for n in range(1, pictures + 1):
@@ -52,7 +52,7 @@ def show(service, clock, pace, hz=60.0, pictures=12, paused_at=None):
         length = fx.period(stay, hz, pace)
         end = clock.t + length
         while clock.t < end:
-            service.tick(True, "%d/99" % n, False)
+            service.tick(True, "%d/99" % n, False, fps)
             clock.t += 0.2
         shown.append(length)
     return shown
@@ -176,10 +176,20 @@ def test_with_the_moving_pixel_the_time_is_exact_at_every_refresh_rate(hz, stay)
 
 def test_a_box_that_cannot_keep_up_is_corrected():
     kodi(); clock = Clock(); guard(clock).prepare(True, 60.0, 92.0, redraw=True); service = guard(clock, Pixel())
-    shown = show(service, clock, 40.0)
-    assert shown[0] > 8 and abs(shown[-1] - 6) < 0.8
+    shown = show(service, clock, 40.0, fps="40.02")
+    assert shown[0] > 8 and all(abs(x - 6) < 0.85 for x in shown[2:]), shown     # right from the third picture
     service.tick(False)
     assert KODI_SETTINGS[STAY] == 5 and set(json.load(open(PACE_FILE))) == {"60r"}
+    guard(clock).prepare(True, 60.0, 92.0, redraw=True); service = guard(clock, Pixel())
+    assert KODI_SETTINGS[STAY] == 4                                              # and the next time from the first
+    show(service, clock, 60.0, fps="59.98"); assert KODI_SETTINGS[STAY] == 5      # faster again: noticed too
+    service.tick(False)
+
+
+def test_without_kodis_number_the_pictures_are_timed():
+    kodi(); clock = Clock(); guard(clock).prepare(True, 60.0, 92.0, redraw=True); service = guard(clock, Pixel())
+    assert abs(show(service, clock, 40.0, fps="n/a")[-1] - 6) < 1
+    service.tick(False)
 
 
 def test_without_the_pixel_the_time_is_corrected_as_before():
