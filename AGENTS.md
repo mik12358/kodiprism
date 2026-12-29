@@ -11,7 +11,7 @@ Owner: Michele (`mik12358`). Target setup: LibreELEC (Omega) 12.2.1 / Kodi 21 ag
 The first version was generated entirely by Claude Opus; the owner made the first commit by hand (the LICENSE).
 
 ## Current status (keep this section honest and up to date)
-- Version **1.6.2** (see `CHANGELOG.md`); repository add-on `repository.kodiprism` 1.0.1. License **GPL-3.0** (`LICENSE`, mirrored in `addon.xml`).
+- Version **1.6.3** (see `CHANGELOG.md`); repository add-on `repository.kodiprism` 1.0.1. License **GPL-3.0** (`LICENSE`, mirrored in `addon.xml`).
 - Verified in automation: unit/integration tests with mocked `xbmc*` modules against a fake PhotoPrism
   server (pytest: `tests/test_*.py`, shared code in `tests/support.py`, state reset in `tests/conftest.py`), offline static
   checks (`tests/test_static.py`), Hypothesis properties, pyflakes, mypy+Kodistubs.
@@ -44,6 +44,8 @@ docs/knowledge.md          API facts, Kodi patterns, design decisions, testing r
                            live.yml (real PhotoPrism in Docker; manual + weekly, never blocking; report in annotations)
                            live-immich.yml (real Immich 4/3/2 + real Kodi: tests/live_immich.py; manual; knowledge.md §24)
                            live-bugs.yml (behaviours mocks cannot prove, real PhotoPrism + Kodi: tests/live_bugs.py; manual; knowledge.md §25)
+                           slideshow-timing.yml (seconds per picture in a real Kodi, x11 and LibreELEC-style gbm; crawl of the
+                           whole add-on on a real PhotoPrism: tests/live_crawl.py; manual; knowledge.md §26)
                            live-jxl.yml (JPEG XL through a real PhotoPrism: tests/live_jxl.py; manual)
                            live4k.yml (picture sizes per PhotoPrism configuration; manual)
                            pages.yml (publishes site/ to GitHub Pages on changes to site/)
@@ -51,7 +53,7 @@ docs/knowledge.md          API facts, Kodi patterns, design decisions, testing r
                            docs/screenshot-photos.md; commits them itself; runs on main only when add-on code,
                            strings or artwork change; `[skip screenshots]` in the commit message skips it)
 ```
-Code is small: `api.py` REST client (URL normalisation, error messages), `display.py` picture headers / Kodi interface size / PhotoPrism size rules (pure), `pattern.py` sharpness test picture (pure), `catalog.py` album search/sort/last-photo dates, `slideshow_fx.py` + `service.py` pan/zoom guard, `cache.py` TTL+LRU disk cache, `logger.py` logging with secret masking, `plugin.py` routing/UI.
+Code is small: `api.py` REST client (URL normalisation, error messages), `display.py` picture headers / Kodi interface size / PhotoPrism size rules (pure), `pattern.py` sharpness test picture (pure), `catalog.py` album search/sort/last-photo dates, `slideshow_fx.py` + `service.py` pan/zoom off and true display time during slideshows, `cache.py` TTL+LRU disk cache, `logger.py` logging with secret masking, `plugin.py` routing/UI.
 
 ## Commands
 ```

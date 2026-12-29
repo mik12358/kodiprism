@@ -465,3 +465,41 @@ Whole-code review, then each suspect reproduced: on a real PhotoPrism 261029 and
   files keep a P3 profile, which Kodi ignores. The "original" of such a photo is that JPEG too.
 - Known limit, not fixed: *Slideshow from here* starts from the first picture when the chosen one is beyond the
   slideshow limit (2000 by default).
+
+## 26. Slideshow display time (1.6.3, 2026-12-29) [verified]
+- **Kodi counts frames, not seconds** (21.3 and master, `CSlideShowPic`): display = `staytime x refresh rate` frames,
+  cross-fade = 20 % of that (at most 3 s). `CSlideShowPic::Process` adds one per loop. When something is redrawn the
+  loop waits for the screen; when nothing changes (still picture, no pan/zoom) it only sleeps: **10 ms on GBM**
+  (`WinSystemGbmGLESContext::PresentRender`), **40 ms** with the generic GL/GLES path. So the still time is wrong
+  whenever *Use pan and zoom effects* is off, in any Kodi slideshow, not just ours.
+- **The fix (1.6.3): keep one pixel moving.** During a KodiPrism slideshow the service adds to window 12007 a 1x1
+  almost transparent `ControlImage` with an endless fade (`service_main.Redraw`). Every frame then has something to
+  redraw, the loop waits for the screen and Kodi's own time is right, with no change to `staytime`.
+- Measured (`slideshow-timing.yml`, GBM, seconds between pictures; right = staytime + cross-fade):
+
+  | Hz | 5 s, Kodi alone (right 6.0) | KodiPrism 1 s (1.2) | 3 s (3.6) | 5 s (6.0) | 20 s (23.0) |
+  |---|---|---|---|---|---|
+  | 23.976 | **2.3** | 1.2 | 3.6 | 5.9 | 22.9 |
+  | 25 | **2.3** | 1.1 | 3.5 | 5.9 | 22.9 |
+  | 30 | **2.6** | 1.2 | 3.6 | 6.0 | 23.0 |
+  | 50 | **3.6** | 1.1 | 3.5 | 5.9 | 23.0 |
+  | 59.94 | **4.1** | 1.2 | 3.6 | 6.0 | 23.0 |
+  | 120 (runner only draws 60) | **8.1** | 2.4 | 4.8 | 7.2 | 24.0 |
+  | 50, Kodi 22 RC2 | 6.0 (fixed in Kodi) | 1.1 | 3.5 | 5.9 | 23.0 |
+
+  X11 with software GL, 1080p, 60 Hz: 13.5 before, 6.0 now.
+- **A box that cannot draw at the refresh rate** (the 120 Hz row): the service reads `System.FPS` a few seconds into
+  the slideshow (`Fps`), asks Kodi for the whole number of seconds that comes closest (`corrected_stay()`) and remembers
+  the pace in `slideshow_pace.json` (key `60r`), so the next slideshow starts right. Two pictures are already loaded
+  when it changes. Whole seconds only, so times of 1-3 s stay imprecise there.
+- **Fallback** if the control cannot be added: the still-picture pace is guessed (92 on GBM, 24 elsewhere), measured from
+  `Slideshow.SlideIndex` (`Pace`) and corrected the same way: 5.3-6.0 instead of 6.0 at 60 Hz and below.
+- **Other refresh rates in CI:** vkms only offers ~60 Hz; `tools/drm_mode_shim.c` (LD_PRELOAD) rewrites the mode's clock
+  and vkms really paces its frames after it.
+- **Disk writes** (`tools/count_writes.py`, inotify on a real Kodi): opening main menu + albums + all photos again wrote
+  35 times in 1.6.2, 0 in 1.6.3; a 45 s slideshow 24 -> 10 (state file, statistics, a few log lines). Known and left:
+  with prefetch on, a new thumbnail is stored by Kodi from its URL, by KodiPrism, and by Kodi again from the local file.
+- **Running Kodi's GBM path in CI:** `modprobe vkms` (virtual display, needs linux-modules-extra), unbind the other
+  DRM driver, run Kodi as root with no `DISPLAY` ("not allowed to run GBM under a window manager").
+- `tests/live_crawl.py`: about 300 folders, slideshow lists and videos on a real PhotoPrism with three
+  configurations: no error, no duplicate, every thumbnail/picture/video is really one.

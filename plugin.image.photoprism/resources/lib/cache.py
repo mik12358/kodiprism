@@ -7,6 +7,9 @@ import threading
 import time
 
 _lock = threading.Lock()
+TOUCH_EVERY = 3600  # seconds
+PHOTO_LIFE = 90 * 86400  # thumbnails named after the photo's hash never change: do not fetch and write them every day
+PHOTO_EXT = ".photo.jpg"
 TMP_AGE = 3600  # seconds after which a leftover temporary file is removed
 
 
@@ -15,6 +18,8 @@ def validate_dir(path):
     if not path or "://" in path:  # smb://, nfs://...: Python cannot write there (it would create a local "smb:" folder)
         return False
     try:
+        if os.path.isdir(os.path.join(path, "meta")) and os.access(path, os.W_OK | os.X_OK):
+            return True  # in use already: no test file, this runs every time a folder is opened
         if not os.path.isdir(path):
             os.makedirs(path, exist_ok=True)
         probe = os.path.join(path, ".pp_write_test_%d" % os.getpid())
@@ -54,6 +59,12 @@ class DiskCache(object):
     def _path(self, kind, key, ext=""):
         return os.path.join(self.root, kind, self._key(key) + ext)
 
+    def _image(self, key):
+        return self._path("img", key, PHOTO_EXT if key.startswith("t|") else ".jpg")
+
+    def _life(self, path):
+        return max(self.ttl, PHOTO_LIFE) if path.endswith(PHOTO_EXT) else self.ttl
+
     def _fresh(self, path, max_age=None):
         try:
             st = os.stat(path)
@@ -62,7 +73,8 @@ class DiskCache(object):
         age = time.time() - st.st_mtime
         if max_age is not None and age < -60:  # written while the clock was ahead (boxes without a battery clock)
             return False
-        if age > (self.ttl if max_age is None else min(self.ttl, max_age)):
+        life = self._life(path)
+        if age > (life if max_age is None else min(life, max_age)):
             try:
                 os.remove(path)
             except OSError:
@@ -72,10 +84,11 @@ class DiskCache(object):
 
     @staticmethod
     def _touch(path):
-        # LRU: atime marks last use; mtime marks creation (for TTL)
+        # LRU: atime marks last use; mtime marks creation (for TTL). To the hour is enough: a disk write saved per picture
         try:
             st = os.stat(path)
-            os.utime(path, (time.time(), st.st_mtime))
+            if abs(time.time() - st.st_atime) > TOUCH_EVERY:
+                os.utime(path, (time.time(), st.st_mtime))
         except OSError:
             pass
 
@@ -102,6 +115,13 @@ class DiskCache(object):
         self._touch(p)
         return data
 
+    def json_age(self, key):
+        """Seconds since an entry was written, None when there is none."""
+        try:
+            return time.time() - os.stat(self._path("meta", key, ".json")).st_mtime if self.enabled else None
+        except OSError:
+            return None
+
     def set_json(self, key, value):
         if not self.enabled:
             return
@@ -115,7 +135,7 @@ class DiskCache(object):
         """Return cached file path if fresh, else None."""
         if not self.enabled:
             return None
-        p = self._path("img", key, ".jpg")
+        p = self._image(key)
         if self._fresh(p):
             self._touch(p)
             return p
@@ -124,7 +144,7 @@ class DiskCache(object):
     def put_image(self, key, data):
         if not self.enabled or not data:
             return None
-        p = self._path("img", key, ".jpg")
+        p = self._image(key)
         try:
             self._write(p, data)
             return p
@@ -167,7 +187,7 @@ class DiskCache(object):
             live, total = [], 0
             for p, st in self._entries():
                 tmp = ".tmp" in os.path.basename(p)
-                if now - st.st_mtime > (TMP_AGE if tmp else self.ttl):  # a young .tmp is being written right now
+                if now - st.st_mtime > (TMP_AGE if tmp else self._life(p)):  # a young .tmp is being written right now
                     try:
                         os.remove(p); removed += 1
                     except OSError:

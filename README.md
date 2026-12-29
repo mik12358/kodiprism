@@ -77,13 +77,17 @@ shows *Authentication failed (401)*. Administrators can create one with
   or random first (up to 2000 pictures by default). On a picture, the context menu offers *Slideshow from here*.
 - **Pan and zoom** is a global Kodi setting; KodiPrism switches it off for its own slideshows and puts it back
   afterwards (restart Kodi once after installing so its background service starts).
+- **Display time:** set it in Kodi (*Settings > Player > Pictures > Amount of time to display each image*). With pan
+  and zoom off Kodi itself gets this time wrong (5 seconds last about 3 on LibreELEC at 60 Hz, under 2 at 24 Hz);
+  KodiPrism makes it right during its own slideshows, at every refresh rate. Kodi adds a cross-fade of 20 % (1 second
+  for 5).
 
 ## Settings
 - **Server:** address, login method, timeout, TLS verification, *Test connection*.
 - **Browsing:** items per page, sort order, slideshow limit, hide empty albums, pan and zoom, thumbnail size,
   slideshow picture size (**auto** follows your screen; or `fit_1280` to `fit_4096`, or `original`), prefetching,
   video format.
-- **Cache:** on/off, folder (any disk; falls back to the add-on folder if not writable), size limit, lifetime,
+- **Cache:** on/off, folder (any disk; falls back to the add-on folder if not writable), size limit, lifetime (lists and album covers),
   *Clear cache*.
 - **Troubleshooting:** debug log, log viewer, slideshow settings, picture quality check, sharpness test picture,
   support info.

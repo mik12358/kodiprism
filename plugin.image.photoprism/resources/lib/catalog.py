@@ -133,5 +133,7 @@ def last_photo_dates(api, cache, albums, log, progress=None, max_age=86400, work
         if d is not None:  # failed lookups are not stored, so they are retried next time
             stored[a["UID"]] = {"u": a.get("UpdatedAt"), "n": a.get("PhotoCount"), "d": d, "ts": now}
     keep = {a["UID"] for a in albums}
-    cache.set_json(key, {uid: e for uid, e in stored.items() if uid in keep})  # also refreshes the file's age
+    age = cache.json_age(key)
+    if todo or not keep.issuperset(stored) or age is None or age > max_age / 2:  # the last: keeps the file from expiring
+        cache.set_json(key, {uid: e for uid, e in stored.items() if uid in keep})
     return dates

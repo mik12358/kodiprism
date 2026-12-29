@@ -1,17 +1,25 @@
 # -*- coding: utf-8 -*-
-"""Turn Kodi's "Use pan and zoom effects" off while an add-on slideshow runs, then put it back.
+"""Kodi settings KodiPrism changes while its slideshow runs, and puts back afterwards.
 
-Kodi has no per-slideshow switch for this: it is the global setting `slideshow.displayeffects`
-(Settings > Player > Pictures). So:
+1. "Use pan and zoom effects" (`slideshow.displayeffects`) is switched off. Kodi has no per-slideshow switch.
+2. The display time (`slideshow.staytime`) is made true. Kodi counts it in *frames* (seconds x refresh rate), but with
+   a still picture there is nothing to redraw, so Kodi no longer waits for the screen: it just sleeps 10 ms per frame
+   on LibreELEC (GBM), i.e. ~95 frames per second whatever the refresh rate (at 60 Hz 5 s last ~3 s, at 24 Hz ~1.3 s),
+   and 40 ms elsewhere (5 s last ~12 s).
+   * The service therefore keeps one invisible pixel animated over the slideshow (service_main.Redraw): Kodi then
+     redraws that pixel, waits for the screen, and its own time is exact at every refresh rate.
+   * If that is not possible, or the box cannot keep up with the screen, Kodi is asked for another number of seconds
+     that gives the right time at the pace measured by the service (see Pace).
 
-  * before starting a slideshow the plugin calls Guard.prepare(): if the effect is on, the previous
-    value is written to <profile>/fx_restore.json and the setting is switched off;
-  * the background service (service.py) calls Guard.tick() every second and, when the slideshow window
-    has closed (or never opened), Guard.restore() puts the value back and deletes the file;
-  * if Kodi stopped in between (crash, power cut) the service restores the value on its next start.
+How:
+  * before starting a slideshow the plugin calls Guard.prepare(): the previous values are written to
+    <profile>/fx_restore.json, then the settings are changed;
+  * the background service (service.py) calls Guard.tick() and, when the slideshow window has closed (or never
+    opened), Guard.restore() puts the values back and deletes the file;
+  * if Kodi stopped in between (crash, power cut) the service restores the values on its next start.
 
-The plugin only touches the setting while the service is alive (Window(10000) property), because
-nothing else would restore it. All Kodi access goes through the injected `execute` (JSON-RPC) so the
+The plugin only touches the settings while the service is alive (Window(10000) property), because
+nothing else would restore them. All Kodi access goes through the injected `execute` (JSON-RPC) so the
 logic is unit-testable.
 """
 import json
@@ -19,8 +27,15 @@ import os
 import time
 
 SETTING_ID = "slideshow.displayeffects"
+STAY_ID = "slideshow.staytime"           # whole seconds, 1..100
+PACE_NAME = "slideshow_pace.json"        # {refresh rate: measured frames per second with a still picture}
+PACE_GBM, PACE_OTHER = 92.0, 24.0        # first guess: 10 ms (LibreELEC) or 40 ms of sleep per frame, plus overhead
+SAME = 0.08                              # the service looks 5 times a second: smaller differences mean nothing
+LEARN_FROM = 3                           # seconds: shorter times are measured too roughly to be remembered
+PACE_MIN, PACE_MAX = 8.0, 130.0          # anything else is not a pace: the user skipped, a video, a slow download
 STATE_NAME = "fx_restore.json"
 SERVICE_PROP = "kodiprism.service"      # set on the Home window while service.py runs
+REDRAW_PROP = "kodiprism.redraw"         # set while the service believes it can keep the screen busy
 GRACE = 90                               # seconds to wait for the slideshow window to appear
 
 
@@ -52,30 +67,114 @@ def set_value(execute, value, setting=SETTING_ID):
     return bool(out) and "error" not in out and out.get("result") is True
 
 
+def fade(stay):
+    """Seconds of cross-fade Kodi uses for a display time (CSlideShowPic: 20 %, at most 3 s; its pace is right)."""
+    return min(0.2 * stay, 3.0)
+
+
+def period(stay, hz, pace):
+    """Seconds from one picture to the next when Kodi counts `stay` x `hz` frames and really does `pace` per second."""
+    return stay * hz / pace + fade(stay)
+
+
+def corrected_stay(stay, hz, pace):
+    """The whole number of seconds to ask Kodi for, so that pictures change as often as they should with `stay`."""
+    wanted = stay + fade(stay)
+    return min(range(1, 101), key=lambda x: (abs(period(x, hz, pace) - wanted), abs(x - stay)))
+
+
+class Pace(object):
+    """Works out the real pace from the times at which the slideshow changes picture."""
+    SKIP = 2      # after a change of the setting: the picture on screen and the one already loaded still use the old one
+    ENOUGH = 3
+
+    def __init__(self, stay, hz):
+        self.stay, self.hz = stay, hz
+        self.index, self.since, self.skip, self.found = None, None, self.SKIP, []
+
+    def feed(self, now, index, paused):
+        """Call often. Returns the pace once it is known well enough, else None."""
+        if paused or not index:
+            self.index = self.since = None
+            return None
+        if index == self.index:
+            return None
+        since, self.index, self.since = self.since, index, now
+        if since is None:
+            return None
+        if self.skip:
+            self.skip -= 1
+            return None
+        still = now - since - fade(self.stay)
+        pace = self.stay * self.hz / still if still > 0 else 0
+        if not PACE_MIN <= pace <= PACE_MAX:
+            return None
+        self.found = (self.found + [pace])[-7:]
+        return sorted(self.found)[len(self.found) // 2] if len(self.found) >= self.ENOUGH else None
+
+
+class Fps(object):
+    """The frames per second Kodi says it draws (updated every second); only meaningful while the screen is kept busy."""
+    WAIT, READS = 2.0, 5
+
+    def __init__(self):
+        self.next, self.found = None, []
+
+    def feed(self, now, label):
+        if self.next is None:
+            self.next = now + self.WAIT  # the first picture is still being loaded
+        if now < self.next:
+            return None
+        self.next = now + 1.0
+        try:
+            value = float(str(label).replace(",", "."))
+        except ValueError:
+            return None
+        self.found.append(value)
+        if len(self.found) < self.READS:
+            return None
+        pace = sorted(self.found[-self.READS:])[self.READS // 2]
+        return pace if PACE_MIN <= pace <= PACE_MAX else None
+
+
 class Guard(object):
-    def __init__(self, execute, profile_dir, log, clock=time.time):
+    def __init__(self, execute, profile_dir, log, clock=time.time, redraw=None):
         self.execute = execute
+        self.profile = profile_dir
         self.path = os.path.join(profile_dir, STATE_NAME)
         self.log = log
         self.clock = clock
         self.seen_active = False
         self._ts = None  # which prepare() the service is watching
+        self._pace = None
+        self._fps = None
+        self._learned = None      # (key, pace) to remember when the slideshow ends
+        self.redraw = redraw      # service only: .on() -> bool, .off()
 
-    # ---- state file ----
-    def _read(self):
+    # ---- files ----
+    @staticmethod
+    def _load(path):
         try:
-            with open(self.path, encoding="utf-8") as fh:
+            with open(path, encoding="utf-8") as fh:
                 st = json.load(fh)
         except (OSError, ValueError):
             return None
         return st if isinstance(st, dict) else None
 
-    def _write(self, st):
-        os.makedirs(os.path.dirname(self.path), exist_ok=True)
-        tmp = self.path + ".tmp"  # never leave a half-written file: the user's setting would not be restored
+    def _read(self):
+        """{"restore": {setting: value}, "ts": ..., "pace": {"stay": wanted, "asked": in Kodi, "hz": ...} or None}"""
+        st = self._load(self.path)
+        if st and not isinstance(st.get("restore"), dict):  # written by a version up to 1.6.2
+            st = {"restore": {st.get("setting", SETTING_ID): st.get("value", True)}, "ts": st.get("ts", 0)}
+        return st
+
+    def _write(self, st, path=None):
+        path = path or self.path
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"  # never leave a half-written file: the user's settings would not be restored
         with open(tmp, "w", encoding="utf-8") as fh:
             json.dump(st, fh)
-        os.replace(tmp, self.path)
+        os.replace(tmp, path)
 
     def _remove(self):
         try:
@@ -86,76 +185,180 @@ class Guard(object):
     def pending(self):
         return self._read() is not None
 
+    @staticmethod
+    def _key(hz, redraw):
+        return "%d%s" % (round(hz), "r" if redraw else "")
+
+    def known_pace(self, hz, guess, redraw=False):
+        """The pace measured by earlier slideshows at this refresh rate, else the guess."""
+        value = (self._load(os.path.join(self.profile, PACE_NAME)) or {}).get(self._key(hz, redraw))
+        ok = isinstance(value, (int, float)) and not isinstance(value, bool) and PACE_MIN <= value <= PACE_MAX
+        return value if ok else guess
+
     # ---- plugin side ----
-    def prepare(self):
-        """Call right before starting a slideshow. True if the effect is (now) off or was already off."""
+    def prepare(self, effects_off=True, hz=60.0, guess=PACE_OTHER, redraw=False):
+        """Call right before starting a slideshow. True if pan and zoom is off during it.
+
+        guess: the pace to assume with a still screen; redraw: the service can keep the screen busy (pace = hz)."""
+        hz = hz if hz and hz > 0 else 60.0  # what Kodi assumes too
         st = self._read()
-        if st:  # an earlier slideshow has not been restored yet: keep the original value, restart the grace period
-            st["ts"] = self.clock()
-            self._write(st)
-            self.seen_active = False
-            return True
-        current = get_value(self.execute)
-        if current is None:
+        # an earlier slideshow may not have been restored yet: its saved values are the user's
+        saved = dict(st["restore"]) if st else {}
+        effects = get_value(self.execute)
+        if effects is None:
             self.log.warning("Cannot read Kodi setting %s: pan/zoom left unchanged" % SETTING_ID)
-            return False
-        if not current:
-            return True
-        self._write({"setting": SETTING_ID, "value": current, "ts": self.clock()})
-        if not set_value(self.execute, False):
-            self._remove()
-            self.log.warning("Cannot change Kodi setting %s: pan/zoom left unchanged" % SETTING_ID)
-            return False
+        wanted = {}
+        if effects and effects_off:
+            wanted[SETTING_ID] = False
+            saved.setdefault(SETTING_ID, True)
+        off = effects is False or bool(wanted)
+        now = get_setting(self.execute, STAY_ID)
+        stay = saved.get(STAY_ID, now)
+        pace = None
+        if off and isinstance(stay, int) and not isinstance(stay, bool) and stay > 0:
+            asked = corrected_stay(stay, hz, self.known_pace(hz, hz if redraw else guess, redraw))
+            pace = {"stay": stay, "asked": asked, "hz": hz, "redraw": bool(redraw), "guess": guess}
+            if asked != now:
+                wanted[STAY_ID] = asked
+                saved[STAY_ID] = stay
+        if not saved and not pace:
+            return off
         self.seen_active = False
-        self.log.info("Pan and zoom switched off for the slideshow (restored when it ends)")
-        return True
+        self._write({"restore": saved, "ts": self.clock(), "pace": pace})
+        failed = [k for k, v in sorted(wanted.items()) if not set_value(self.execute, v, k)]
+        for setting in failed:
+            self.log.warning("Cannot change Kodi setting %s: left unchanged" % setting)
+            saved.pop(setting, None)
+        if SETTING_ID in failed:  # the effect stays on after all: Kodi's own time is right
+            off = False
+            if STAY_ID in saved and set_value(self.execute, stay, STAY_ID):
+                saved.pop(STAY_ID)
+        if failed:
+            pace = None
+            if not saved:
+                self._remove()
+                return off
+            self._write({"restore": saved, "ts": self.clock(), "pace": None})
+        self.log.info("Slideshow: pan and zoom %s, display time %s (Kodi's settings are restored when it ends)" % (
+            "off" if off else "on", "%d s, asked to Kodi as %d s" % (pace["stay"], pace["asked"]) if pace else "left to Kodi"))
+        return off
 
     # ---- service side ----
     def restore(self):
-        """Put the saved value back. True when nothing is left to restore."""
+        """Put the saved values back. True when nothing is left to restore."""
         st = self._read()
         if not st:
             return True
-        if set_value(self.execute, st.get("value", True), st.get("setting", SETTING_ID)):
+        left = {k: v for k, v in st["restore"].items() if not set_value(self.execute, v, k)}
+        if not left:
             self._remove()
             self.seen_active = False
-            self.log.info("Pan and zoom setting restored")
+            self._pace = None
+            if st["restore"]:
+                self.log.info("Slideshow settings restored")
             return True
-        self.log.warning("Could not restore Kodi setting %s yet; will retry" % st.get("setting", SETTING_ID))
+        self.log.warning("Could not restore Kodi setting %s yet; will retry" % ", ".join(sorted(left)))
         return False
 
-    def tick(self, slideshow_active):
+    def _end(self):
+        """The slideshow is over: everything back, and remember the pace (once per slideshow, only when it changed)."""
+        if self.redraw:
+            self.redraw.off()
+        if self._learned:
+            key, pace = self._learned
+            self._learned = None
+            known = self._load(os.path.join(self.profile, PACE_NAME)) or {}
+            old = known.get(key)
+            if not isinstance(old, (int, float)) or abs(old - pace) > 0.05 * pace:
+                try:
+                    self._write(dict(known, **{key: round(pace, 1)}), os.path.join(self.profile, PACE_NAME))
+                except OSError as e:
+                    self.log.debug("Slideshow pace not saved: %s" % e)
+        self.restore()
+
+    def tick(self, slideshow_active, index="", paused=False, fps=""):
+        """Returns True while the pace is being measured (then call again soon)."""
         st = self._read()
         if not st:
             self.seen_active = False
-            return
+            return False
         if st.get("ts") != self._ts:  # another slideshow was started since the last look: wait for its window again
             self._ts = st.get("ts")
             self.seen_active = False
+            self._pace = None
         if slideshow_active:
             self.seen_active = True
-        elif self.seen_active:
-            self.restore()                                    # the slideshow has just ended
+            return self._measure(st, index, paused, fps)
+        if self.seen_active:
+            self._end()                                       # the slideshow has just ended
         elif self.clock() - st.get("ts", 0) > GRACE:
-            self.log.warning("Slideshow window never appeared: restoring pan/zoom")
+            self.log.warning("Slideshow window never appeared: restoring its settings")
             self.restore()
+        return False
+
+    def _ask(self, st, asked):
+        """Another number of seconds for Kodi, with the user's value safe on disk first."""
+        p = st["pace"]
+        if asked == p["asked"]:
+            return False
+        st["restore"].setdefault(STAY_ID, p["stay"])
+        self._write(dict(st, pace=dict(p, asked=asked)))
+        if not set_value(self.execute, asked, STAY_ID):
+            return False
+        p["asked"] = asked
+        return True
+
+    def _measure(self, st, index, paused, fps):
+        p = st.get("pace")
+        if not isinstance(p, dict):
+            return False
+        try:
+            if self._pace is None:  # the slideshow has just appeared
+                if p.get("redraw") and not (self.redraw and self.redraw.on()):
+                    p["redraw"] = False
+                    self._write(st)
+                    self._ask(st, corrected_stay(p["stay"], p["hz"], self.known_pace(p["hz"], p.get("guess", PACE_OTHER))))
+                self._pace = Pace(p["asked"], p["hz"])
+                self._fps = Fps() if p.get("redraw") else None
+            pace = self._pace.feed(self.clock(), index, paused)
+            if self._fps and pace is None:  # with the pixel Kodi itself knows, long before three pictures have passed
+                pace = self._fps.feed(self.clock(), fps)
+            if pace is None:
+                return True
+            self._fps = None
+            if p.get("redraw") and abs(pace / p["hz"] - 1) < SAME:
+                pace = p["hz"]  # the box keeps up: Kodi is right, the difference is the precision of the measure
+            if p["stay"] >= LEARN_FROM or p.get("redraw"):
+                self._learned = (self._key(p["hz"], p.get("redraw")), pace)
+            if self._ask(st, corrected_stay(p["stay"], p["hz"], pace)):
+                self.log.info("Slideshow: Kodi really runs at %.0f frames/s, not %.0f: display time %d s now asked as %d s"
+                              % (pace, p["hz"], p["stay"], p["asked"]))
+                self._pace = Pace(p["asked"], p["hz"])
+        except OSError as e:
+            self.log.debug("Slideshow state not saved: %s" % e)
+        return True
 
 
-def service_loop(guard, monitor, is_slideshow_active):
+def service_loop(guard, monitor, is_slideshow_active, slide=lambda: ("", False, "")):
     """Body of service.py: restore leftovers, then watch until Kodi exits."""
     guard.restore()
     while not monitor.abortRequested():
-        guard.tick(is_slideshow_active())
-        if monitor.waitForAbort(1):
+        active = is_slideshow_active()
+        measuring = guard.tick(active, *(slide() if active else ("", False, "")))
+        if monitor.waitForAbort(0.2 if measuring else 1):
             break
+    if guard.redraw:
+        guard.redraw.off()
     guard.restore()
 
 
 def describe(execute, profile_dir, service_alive):
     """Text for the 'Check slideshow settings' diagnostic: which Kodi settings exist and their values."""
     lines = ["KodiPrism background service: %s" % ("running" if service_alive else "NOT running (pan/zoom option has no effect)"),
-             "Pan/zoom restore pending: %s" % ("yes" if os.path.exists(os.path.join(profile_dir, STATE_NAME)) else "no"),
-             "Setting used: %s = %s" % (SETTING_ID, get_value(execute)), ""]
+             "Settings restore pending: %s" % ("yes" if os.path.exists(os.path.join(profile_dir, STATE_NAME)) else "no"),
+             "Setting used: %s = %s" % (SETTING_ID, get_value(execute)),
+             "Display time: %s = %s | measured pace: %s" % (STAY_ID, get_setting(execute, STAY_ID),
+                                                            Guard._load(os.path.join(profile_dir, PACE_NAME)) or "not yet"), ""]
     out = _call(execute, "Settings.GetSettings", {"level": "expert"})
     settings = ((out or {}).get("result") or {}).get("settings") or []
     found = [s for s in settings if "slideshow" in str(s.get("id", "")) or "picture" in str(s.get("id", ""))]
