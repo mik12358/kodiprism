@@ -10,7 +10,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       PP_URL: http://127.0.0.1:2342
       PP_PASS: ci-test-password-1
@@ -80,10 +80,20 @@ jobs:
             <setting id="password">$PP_PASS</setting>
             <setting id="verify_ssl">false</setting>
             <setting id="cache_enabled">false</setting>
+            <setting id="slideshow_limit">100</setting>
           </settings>
           XML
           Xvfb :99 -screen 0 1920x1080x24 +extension GLX +render -noreset > /dev/null 2>&1 &
           sleep 3
           flatpak run --env=LIBGL_ALWAYS_SOFTWARE=1 --env=KODI_AE_SINK=NULL tv.kodi.Kodi --windowing=x11 -fs > /dev/null 2>&1 &
           python3 tools/kodi_bugs_probe.py /tmp/tls.log $(cat /tmp/deps.txt)
+          python3 - <<'PY'   # more photos than the slideshow limit
+          import piexif
+          from PIL import Image
+          for i in range(130):
+              ex = {"Exif": {piexif.ExifIFD.DateTimeOriginal: b"2020:%02d:%02d 10:00:00" % (i // 28 + 1, i % 28 + 1)}, "0th": {}}
+              Image.new("RGB", (800, 500), (i, 255 - i, 90)).save("/tmp/pp/originals/many_%03d.jpg" % i, exif=piexif.dump(ex))
+          PY
+          docker exec pp photoprism index > /dev/null 2>&1
+          timeout 600 python3 tools/kodi_slides_probe.py $(sha1sum /tmp/pp/originals/many_003.jpg | cut -d' ' -f1) || true
           echo "--- kodi.log"; grep -i -E "certificate|SSL|photoprism" $K/temp/kodi.log | grep -i -E "error|warn|traceback" | cut -c1-260 | sort | uniq -c | sort -rn | head -12

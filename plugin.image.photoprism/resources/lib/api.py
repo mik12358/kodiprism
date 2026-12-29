@@ -125,6 +125,8 @@ class PhotoPrism(object):
                                   data=json.dumps(body) if body is not None else None,
                                   timeout=self.timeout, verify=self.verify,
                                   allow_redirects=method != "POST")  # a redirected POST would become a GET
+        except UnicodeError:  # HTTP headers are latin-1
+            raise AuthError("The app password contains characters that cannot be right - enter it again")
         except requests.exceptions.RequestException as e:
             msg = friendly_error(e, self.base, self.timeout)
             self.log.warning("%s %s failed: %s [%s: %s]" % (method, path, msg, e.__class__.__name__, e))

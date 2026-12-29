@@ -97,8 +97,10 @@ class Plugin(object):
         self.log.add_secret(s("password"), s("token"))
         self.user_agent = "KodiPrism/%s" % (ADDON.getAddonInfo("version") or "dev")
         self.sort = {0: "newest", 1: "oldest", 2: "name"}.get(s_int("sort_order", 0), "newest")
-        if not os.path.isdir(PROFILE):
+        try:
             os.makedirs(PROFILE, exist_ok=True)
+        except OSError:
+            pass  # full or read-only disk: browsing still works
         user_dir = xbmcvfs.translatePath(s("cache_path")) if s("cache_path") else ""
         root, fell_back = resolve_dir(user_dir, PROFILE)
         if fell_back:
@@ -170,11 +172,13 @@ class Plugin(object):
         st = api.state()
         st["fp"] = self._auth_fingerprint()
         try:
-            # Create with 0600 from the start (no window where the file is world-readable).
-            fd = os.open(state_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            # Create with 0600 from the start (no window where the file is world-readable), and replace the old file in
+            # one step: Kodi runs several of us at once, and half a file would mean one more login.
+            tmp = "%s.%d-%d" % (state_file, os.getpid(), threading.get_ident())
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd, "w") as fh:
                 json.dump(st, fh)
-            os.chmod(state_file, 0o600)  # also tighten a pre-existing file
+            os.replace(tmp, state_file)
         except OSError:
             pass
 
@@ -635,6 +639,8 @@ class Plugin(object):
             self._add_album(api, a)
         if more:
             self.add_dir("[B]%s[/B]" % L("next"), self.url(action="albums", type=atype, offset=offset + rows))
+        if not items:
+            notify(L("no_items"), error=False)
         xbmcplugin.endOfDirectory(self.handle, cacheToDisc=False)
 
     def _album_catalogue(self, api, offset):
@@ -731,19 +737,25 @@ class Plugin(object):
                 res = self._photo_query(0, q, album, limit, order)
                 items, pos = res["items"], res["rows"]
             else:
-                pos = 0
-                while len(items) < limit:
-                    n = min(500, limit - len(items))
+                pos, begin, start = 0, self.params.get("begin"), None if self.params.get("begin") else 0
+                # "Slideshow from here" on a photo beyond the limit: read on until it is found, then start with it
+                while (start is None and pos < 100000) or len(items) < (start or 0) + limit:
+                    n = 500 if begin else min(500, limit - len(items))
                     res = self._photo_query(pos, q, album, n, order)
+                    if start is None:
+                        at = next((i for i, p in enumerate(res["items"]) if p.get("Hash") == begin), None)
+                        if at is not None:
+                            start = len(items) + at if len(items) + at >= limit else 0
                     items += res["items"]
                     pos += res["rows"]
                     if res["rows"] < n or not res["items"]:
                         break
+                items = items[start or 0:]
             items = api.unique(items)[:limit]
             rows, more = pos, False
             first = next((p for p in items if p.get("Hash") and p.get("Type") not in ("video", "live", "animated")), None)
             if first:
-                self._probe = (first["Hash"], self._picture_url(first["Hash"]), int(first.get("Width") or 0),
+                self._probe = (first["Hash"], self._picture_url(first["Hash"], api.file_type(first)), int(first.get("Width") or 0),
                                int(first.get("Height") or 0))
             self._stat("slideshow_list", images=len(items), order=order, seconds=round(time.time() - t_list, 2))
         else:
@@ -795,7 +807,7 @@ class Plugin(object):
                     except (AttributeError, RuntimeError, ValueError):
                         pass
                 li.addContextMenuItems([(L("slideshow_here"), "RunPlugin(%s)" % self.url(
-                    action="slideshow", q=q, album=album, begin=h))])
+                    action="slideshow", q=q, album=album, begin=h, ft=api.file_type(p)))])
                 li.setMimeType("image/jpeg")
                 xbmcplugin.addDirectoryItem(self.handle, url, li, False)
         if more:
@@ -868,6 +880,10 @@ class Plugin(object):
 
     def slideshow(self):
         """Ask for the order, then start Kodi's picture slideshow over a flat plugin listing."""
+        begin = self.params.get("begin")
+        if begin:  # its address must be the same as in the list: same token, so a session that is still good
+            self.connect()
+            self._check_session()
         order = self.params.get("order")
         if order not in SLIDESHOW_ORDERS:
             choice = xbmcgui.Dialog().select(L("slideshow_order"), [L("newest"), L("oldest"), L("random")])
@@ -877,12 +893,12 @@ class Plugin(object):
         q = self.params.get("q", "")
         if not MEDIA_FILTER.search(q):
             q = (q + " " + PHOTO_TYPES).strip()
-        url = self.url(action="photos", q=q, album=self.params.get("album", ""), slideshow="1", order=order)
+        extra = {"begin": begin} if begin and order != "random" else {}
+        url = self.url(action="photos", q=q, album=self.params.get("album", ""), slideshow="1", order=order, **extra)
         # An explicit [not]random flag keeps Kodi's global "Randomise" setting from overriding the choice.
         args = [url, "random" if order == "random" else "notrandom"]
-        begin = self.params.get("begin")
-        if begin and order != "random":  # "slideshow from here": start at that picture
-            args.append('beginslide="%s"' % self.image_url(begin))
+        if extra:  # "slideshow from here": start at that picture
+            args.append('beginslide="%s"' % self.image_url(begin, self.params.get("ft", "")))
         self._prepare_effects()
         sc = self.screen()
         self.log.info("Slideshow pictures: interface %dx%d (output %s, GUI limit %s), full size %s -> %s" % (
@@ -995,6 +1011,7 @@ class Plugin(object):
         fn = routes.get(action)
         if fn is None:
             self.log.warning("Unknown action %s" % action)
+            self._close_action()
             return
         self.log.debug("action=%s params=%s" % (action, self.params))
         try:
@@ -1030,7 +1047,7 @@ class Plugin(object):
             xbmcplugin.endOfDirectory(self.handle, succeeded=False, cacheToDisc=False)
 
     def _fail(self, action):
-        if action in ("albums", "photos", "on_this_day", "search", "search_albums"):  # every action that builds a directory
+        if action in (None, "albums", "photos", "on_this_day", "search", "search_albums"):  # every action that builds a directory
             xbmcplugin.endOfDirectory(self.handle, succeeded=False)
         elif action in ACTION_ONLY:
             self._close_action()
