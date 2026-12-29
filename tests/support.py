@@ -208,16 +208,6 @@ def run(qs=""):
     plugin.run(["plugin://plugin.image.photoprism/", "1", qs])
 
 
-def search(qs):
-    """Run a search action and follow Kodi to the results folder it opens (Container.Update)."""
-    run(qs)
-    ends, cmds = list(LOG["end"]), [c for c in LOG["builtin"] if c.startswith("Container.Update(")]
-    assert ends == [False] and len(cmds) == 1 and LOG["items"] == [], (ends, cmds)
-    url = cmds[0][len("Container.Update("):-1]
-    assert "," not in url and "action=search" not in url
-    run(url[url.index("?"):])
-
-
 def run_h(qs, handle):
     for k in LOG: LOG[k].clear()
     plugin.run(["plugin://plugin.image.photoprism/", str(handle), qs])
@@ -264,5 +254,5 @@ def kodi(**kw):
 
 __all__ = ["json", "os", "tempfile", "time", "requests", "PROFILE", "SETTINGS", "LOG", "KBCFG", "SELECT", "YESNO", "LANG",
            "WIN", "ACTIVE", "KODI_SETTINGS", "RPC", "MONITOR", "ADDON_DIR", "PHOTOS", "ALBUMS", "BIG", "HITS", "MODE", "srv",
-           "plugin", "cache", "api_mod", "logger_mod", "cat", "fx", "disp", "PICS", "SCREEN", "SVG", "make_jpeg", "make_png", "icc_profile", "GOOD", "LOGFILE", "STATE", "DEAD", "check", "run", "search", "run_h",
+           "plugin", "cache", "api_mod", "logger_mod", "cat", "fx", "disp", "PICS", "SCREEN", "SVG", "make_jpeg", "make_png", "icc_profile", "GOOD", "LOGFILE", "STATE", "DEAD", "check", "run", "run_h",
            "reset", "read_log", "fresh", "labels", "PQ", "notes", "kodi"]

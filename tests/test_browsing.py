@@ -1,7 +1,7 @@
 """Core browsing: login, albums, photos, video, search, slideshow, auth modes, errors, cache (1.0.x)."""
 
 import os, tempfile, time
-from support import search, PROFILE, SETTINGS, LOG, HITS, MODE, cache, check, run
+from support import PROFILE, SETTINGS, LOG, HITS, MODE, cache, check, run
 
 
 def test_core_browsing_flow():
@@ -29,7 +29,7 @@ def test_core_browsing_flow():
     check(img[1].endswith("/api/v1/t/h0/prev/fit_1920"), "image full-size url")
     n = HITS["photos"]; run("?action=photos"); check(HITS["photos"] == n, "metadata served from cache")
     run("?action=play&hash=h1"); check(LOG["resolved"] == [(True, SETTINGS["server_url"] + "/api/v1/videos/h1/prev/avc")], "video endpoint resolved")
-    search("?action=search"); check([i[0] for i in LOG["items"]][-1] == "Photo 0" and len(LOG["items"]) == 2, "search via keyboard (label:cat)")
+    run("?action=search"); check([i[0] for i in LOG["items"]][-1] == "Photo 0" and len(LOG["items"]) == 2, "search via keyboard (label:cat)")
     run("?action=slideshow&album=a1"); check("SlideShow(" in LOG["builtin"][0] and "slideshow=1" in LOG["builtin"][0], "slideshow builtin")
     run("?" + LOG["builtin"][0][len("SlideShow(plugin://plugin.image.photoprism/?"):-1] if False else "?action=photos&q=type%3Aimage&slideshow=1")
     check(len(LOG["items"]) == 4 and all("Next" not in i[0] and "Slideshow" not in i[0] for i in LOG["items"]), "flat slideshow list, images only")

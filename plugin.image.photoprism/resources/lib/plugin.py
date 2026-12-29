@@ -671,18 +671,36 @@ class Plugin(object):
         xbmcplugin.endOfDirectory(self.handle, cacheToDisc=False)
 
     def search_albums(self):
-        kb = xbmc.Keyboard("", L("kb_albums"))
-        kb.doModal()
-        if not kb.isConfirmed() or not kb.getText().strip():
-            xbmcplugin.endOfDirectory(self.handle, succeeded=False)
-            return
-        self._open_results(action="albums", type="album", q=kb.getText().strip())
+        q = self._search_text("kb_albums")
+        if q:
+            self.params = {"action": "albums", "type": "album", "q": q}
+            self.albums()
 
-    def _open_results(self, **kw):
-        """Show search results as a folder of their own. Listing them under the search entry itself would make Kodi
-        run the search again, keyboard included, every time the user comes back from a photo album."""
-        xbmcplugin.endOfDirectory(self.handle, succeeded=False)
-        xbmc.executebuiltin("Container.Update(%s)" % self.url(**kw))
+    def _search_text(self, heading):
+        """What to search for, '' when cancelled (the directory is then closed). Kodi runs the search entry again when
+        the user comes Back to the results: then the last text is used, instead of opening the keyboard again."""
+        if self.params.get("q"):  # a second attempt after logging in again
+            return self.params["q"]
+        window, prop = xbmcgui.Window(10000), "kodiprism.%s" % heading
+        if self._coming_back() and window.getProperty(prop):
+            return window.getProperty(prop)
+        kb = xbmc.Keyboard("", L(heading))
+        kb.doModal()
+        text = kb.getText().strip() if kb.isConfirmed() else ""
+        if text:
+            window.setProperty(prop, text)
+        else:
+            xbmcplugin.endOfDirectory(self.handle, succeeded=False)
+        return text
+
+    def _coming_back(self):
+        """While a folder is being opened, Container.FolderPath is still the one the user leaves. Search entries are only
+        in the main menu and in the plain album list, so leaving photos or results means Back (or a refresh)."""
+        path = xbmc.getInfoLabel("Container.FolderPath")
+        if not path.startswith(self.base):
+            return False
+        left = dict(parse_qsl(urlparse(path).query))
+        return bool(left.get("q")) or left.get("action") in ("photos", "search", "search_albums")
 
     def _photo_query(self, offset, q, album, count, order=None):
         api = self.connect()
@@ -790,7 +808,7 @@ class Plugin(object):
         api = self.connect()
         size = self.picture_size()
         if size == "original" and file_type and file_type not in KODI_FILES:
-            size = display.pick_fit(*self.screen()["gui"], thumbs=api.thumbs)
+            size = display.pick_fit(self.screen()["gui"][0], self.screen()["gui"][1], api.thumbs)
         return api.download_url(h) if size == "original" else api.thumb_url(h, size)
 
     def image_url(self, h, file_type=""):
@@ -828,17 +846,10 @@ class Plugin(object):
         return display.pick_fit(gw, gh, self.api.thumbs if self.api else None)
 
     def search(self):
-        q = self.params.get("q")
-        if not q:
-            kb = xbmc.Keyboard("", L("kb_photos"))
-            kb.doModal()
-            if not kb.isConfirmed() or not kb.getText().strip():
-                xbmcplugin.endOfDirectory(self.handle, succeeded=False)
-                return
-            q = kb.getText().strip()
-            return self._open_results(action="photos", q=q, title=q)
-        self.params = {"q": q}  # a favourite made with an older version
-        self.photos()
+        q = self._search_text("kb_photos")
+        if q:
+            self.params = {"q": q, "title": q}
+            self.photos()
 
     def play(self):
         api = self.connect()

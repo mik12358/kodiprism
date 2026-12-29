@@ -6,8 +6,8 @@ from urllib.parse import parse_qs, urlencode, urlparse
 
 import pytest
 
-from support import (DEAD, GOOD, HITS, KBCFG, KODI_SETTINGS, LOG, MODE, MONITOR, PQ, PROFILE, SETTINGS, WIN, api_mod, cache,
-                     disp, fresh, fx, kodi, notes, plugin, run, search)
+from support import (DEAD, GOOD, HITS, KBCFG, KODI_SETTINGS, LOG, MODE, MONITOR, PQ, PROFILE, SCREEN, SETTINGS, WIN, api_mod,
+                     cache, disp, fresh, fx, kodi, notes, plugin, run)
 
 
 def age_session(seconds=3600):
@@ -85,13 +85,29 @@ def test_original_size_falls_back_for_files_kodi_cannot_show(monkeypatch):
     assert "/t/a/" in urls[0] and "/fit_" in urls[0] and "/dl/b?" in urls[1]
 
 
-@pytest.mark.parametrize("action,text,target", [("search_albums", "roma, è", "albums"), ("search", "label:cat", "photos")])
-def test_search_results_are_a_folder_of_their_own(action, text, target):
-    """Coming back from an album must show the results, not the keyboard."""
-    fresh(); KBCFG["text"] = text; search("?action=" + action)
-    fresh(); KBCFG["text"] = text; run("?action=" + action)
-    q = parse_qs(urlparse(LOG["builtin"][0][len("Container.Update("):-1]).query)
-    assert q["action"] == [target] and q["q"] == [text]
+BASE = "plugin://plugin.image.photoprism/"
+
+
+@pytest.mark.parametrize("action,text,found", [("search_albums", "roma", "Città di Roma (22)"), ("search", "label:cat", "Photo 0")])
+def test_back_to_search_results_does_not_ask_again(action, text, found):
+    """Kodi runs the search entry again on Back (verified in a real Kodi): show the results, not the keyboard."""
+    fresh(); SCREEN["Container.FolderPath"] = BASE; KBCFG["text"] = text; run("?action=" + action)
+    assert found in [i[0] for i in LOG["items"]] and ("category", text) in LOG["text"]
+    KBCFG["text"] = "asked again"
+    for left in ("?action=photos&album=b3&title=x", "?action=albums&type=album&q=%s&offset=60" % text, "?action=" + action):
+        SCREEN["Container.FolderPath"] = BASE + left; run("?action=" + action)
+        assert found in [i[0] for i in LOG["items"]], left
+    for fresh_start in (BASE, BASE + "?action=albums&type=album", "", "library://video/"):   # a new search does ask
+        SCREEN["Container.FolderPath"] = fresh_start; run("?action=" + action)
+        assert found not in [i[0] for i in LOG["items"]], fresh_start
+
+
+def test_search_asks_once_when_the_session_has_expired(monkeypatch):
+    fresh(); run("?action=albums"); asked = []
+    monkeypatch.setattr(plugin.xbmc, "Keyboard", lambda *a: asked.append(1) or type("K", (), {
+        "doModal": lambda s: None, "isConfirmed": lambda s: True, "getText": lambda s: "roma"})())
+    MODE["expire"] = True; run("?action=search_albums")
+    assert asked == [1] and "Città di Roma (22)" in [i[0] for i in LOG["items"]]
 
 
 def test_on_this_day_is_worked_out_when_opened(monkeypatch):

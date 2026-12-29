@@ -268,7 +268,8 @@ class PhotoPrism(object):
     def unique(photos):
         """One entry per photo. The server pages by *files*, so a photo with several files (JPEG + JXL, HEIC, video)
         that straddles two pages comes back in both, the second time with only its secondary files."""
-        out, seen = [], {}
+        out: list = []
+        seen: dict = {}
         for p in photos:
             uid = p.get("UID")
             if uid and uid in seen:
