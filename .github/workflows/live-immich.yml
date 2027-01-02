@@ -1,10 +1,10 @@
 name: live-immich
 # What does a REAL Immich offer, and can Kodi load its pictures? (tests/live_immich.py, tools/immich_kodi_probe.py)
-# Phase 0 of the Immich add-on. Manual, plus pushes to probe/** branches; never blocks anything.
+# Phase 0 of the Immich add-on. Manual, plus pushes to probe/immich* branches; never blocks anything.
 on:
   workflow_dispatch:
   push:
-    branches: ["probe/**"]
+    branches: ["probe/immich*"]
 permissions:
   contents: read
 jobs:

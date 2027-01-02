@@ -1,0 +1,48 @@
+name: Real Kodi
+# The everyday path (photo list, one photo, slideshow) in a REAL Kodi 21 as on LibreELEC: GBM, 3840x2160 at 23.976 Hz,
+# with a REAL PhotoPrism. Fails when the screen is not what it should be: tools/kodi_picture_probe.py.
+# Runs next to CI on pull requests that touch the add-on or these tools; not again on main (same content).
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "plugin.image.photoprism/**"
+      - "!plugin.image.photoprism/resources/screenshots/**"
+      - "!plugin.image.photoprism/addon.xml"
+      - "tools/ci/**"
+      - "tools/kodi_picture_probe.py"
+      - "tools/slideshow_timing.py"
+      - "tools/drm_mode_shim.c"
+      - ".github/workflows/kodi.yml"
+  push:
+    branches: ["probe/kodi*"]
+permissions:
+  contents: read
+concurrency:
+  group: kodi-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  screen:
+    name: LibreELEC-style 4K
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .github/workflows/kodi.yml
+      - run: pip install -q requests pillow piexif
+      - name: PhotoPrism and Kodi
+        run: tools/ci/real_kodi.sh prepare gbm
+      - name: Look at the screen
+        run: |
+          tools/ci/real_kodi.sh start gbm 23.976 1
+          sudo "$(which python3)" tools/kodi_picture_probe.py /tmp/shots /root/.var/app/tv.kodi.Kodi/data
+      - name: Problems in kodi.log
+        if: always()
+        run: |
+          L=/root/.var/app/tv.kodi.Kodi/data/temp/kodi.log
+          sudo grep -i -E "photoprism.*(error|warn|slideshow)|traceback|Error Contents|Loading the current" $L | sed -E 's#(/t/[0-9a-f]{8})[^ ]*#\1...#' | cut -c1-220 | head -40
+          if sudo grep -q "Error Contents" $L; then echo "::error::Python error in kodi.log"; exit 1; fi

@@ -17,8 +17,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {windowing: gbm, hz: "59.94", uhd: true}
-          - {windowing: gbm, hz: "29.97", uhd: true}
+          - {windowing: x11, hz: "60"}
+          - {windowing: x11, hz: "60", addon: released}   # the version on main, to compare disk writes
+          - {windowing: gbm, hz: "23.976"}
+          - {windowing: gbm, hz: "25"}
+          - {windowing: gbm, hz: "29.97"}
+          - {windowing: gbm, hz: "50"}
+          - {windowing: gbm, hz: "59.94"}
+          - {windowing: gbm, hz: "120"}
+          - {windowing: gbm, hz: "50", addon: kodi-beta}
     env:
       PP_URL: http://127.0.0.1:2342
       PP_PASS: ci-test-password-1
@@ -29,95 +36,24 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q requests pillow piexif
-      - run: |
-          sudo apt-get update -q > /dev/null
-          sudo apt-get install -y -q libjxl-tools ffmpeg libimage-exiftool-perl flatpak xvfb inotify-tools libdrm-dev > /dev/null
-          if [ "${{ matrix.windowing }}" = gbm ]; then
-            sudo apt-get install -y -q linux-modules-extra-$(uname -r) > /dev/null || true
-            for c in /sys/class/drm/card?; do  # only the virtual display must be left
-              d=$(readlink -f $c/device); b=$(basename $d); drv=$(readlink -f $d/driver); echo "$c $b $drv"; echo $b | sudo tee $drv/unbind > /dev/null || true; done
-            sudo modprobe vkms enable_cursor=1 enable_overlay=1 && sleep 2; ls -l /dev/dri || true; sudo chmod a+rw /dev/dri/* /dev/tty0 /dev/tty1 || true
-          fi
       - if: ${{ matrix.addon == 'released' }}
         run: git fetch -q origin main && git checkout -q FETCH_HEAD -- plugin.image.photoprism
-      - run: python3 tests/live_bugs.py make /tmp/pp/originals
-      - run: |   # big pictures like those of a camera, JPEG and JPEG XL, newest first in the list
-          cd /tmp/pp/originals && python3 - <<'PY'
-          import os, piexif, subprocess
-          from PIL import Image
-          for i in range(4):
-              ex = piexif.dump({"Exif": {piexif.ExifIFD.DateTimeOriginal: b"2025:01:%02d 10:00:00" % (i + 1)}, "0th": {}})
-              noise = Image.effect_noise((1500, 1000), 60).resize((6000, 4000))
-              Image.merge("RGB", [noise.point(lambda v, k=k: min(255, v * k // 128)) for k in (150, 90, 200)]).save("big_%d.jpg" % i, quality=92, exif=ex)
-              if i % 2:
-                  subprocess.run(["cjxl", "-e", "3", "-d", "1", "--lossless_jpeg=0", "big_%d.jpg" % i, "big_%d.jxl" % i], check=True, capture_output=True); os.remove("big_%d.jpg" % i)
-          PY
-          ls -l | head -30
-      - name: PhotoPrism
-        run: |
-          mkdir -p /tmp/pp/storage
-          IMG=photoprism/photoprism:261029
-          for i in 1 2 3 4 5; do docker pull -q $IMG && break; sleep $((i * 10)); done
-          docker run -d --name pp -p 2342:2342 -e PHOTOPRISM_ADMIN_USER=admin -e PHOTOPRISM_ADMIN_PASSWORD=$PP_PASS \
-            -e PHOTOPRISM_SITE_URL=http://127.0.0.1:2342/ -e PHOTOPRISM_DISABLE_TENSORFLOW=true -e PHOTOPRISM_DISABLE_FACES=true \
-            -e PHOTOPRISM_DISABLE_CLASSIFICATION=true -v /tmp/pp/originals:/photoprism/originals -v /tmp/pp/storage:/photoprism/storage $IMG
-          for i in $(seq 1 90); do curl -sf $PP_URL/api/v1/status > /dev/null && break; sleep 3; done
-          docker exec pp photoprism index > /tmp/index.log 2>&1; docker exec pp photoprism moments > /dev/null 2>&1 || true
-          python3 - <<'PY'
-          import os, sys
-          sys.path.insert(0, "plugin.image.photoprism")
-          from resources.lib import api
-          a = api.PhotoPrism(os.environ["PP_URL"]); a.login_password("admin", os.environ["PP_PASS"])
-          ps = a.photos(count=50)["items"]
-          for t, ids in (("Alpha, (one) & \"two\" è", [p["UID"] for p in ps]), ("Beta", [p["UID"] for p in ps[:4]]), ("Empty", [])):
-              alb = a._req("POST", "/albums", body={"Title": t})
-              if ids: a._req("POST", "/albums/%s/photos" % alb["UID"], body={"photos": ids})
-          a._req("POST", "/photos/%s/like" % ps[0]["UID"])
-          PY
+      - name: PhotoPrism and Kodi
+        run: tools/ci/real_kodi.sh prepare ${{ matrix.windowing }} ${{ matrix.addon == 'kodi-beta' && 'beta' || 'stable' }}
       - name: Crawl
         if: ${{ matrix.windowing == 'x11' && matrix.addon != 'released' }}
         run: python3 tests/live_crawl.py
       - name: Kodi
         run: |
-          mkdir -p /tmp/pics /tmp/shots && chmod 777 /tmp/shots && gcc -shared -fPIC -o /tmp/pics/shim.so tools/drm_mode_shim.c -I/usr/include/libdrm -ldl && cp /tmp/pp/originals/*.jpg /tmp/pics/
-          sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          if [ "${{ matrix.addon }}" = kodi-beta ]; then
-            sudo flatpak remote-add --if-not-exists flathub-beta https://flathub.org/beta-repo/flathub-beta.flatpakrepo
-            sudo flatpak install -y --noninteractive flathub-beta tv.kodi.Kodi//beta > /dev/null
-          else
-            sudo flatpak install -y --noninteractive flathub tv.kodi.Kodi > /dev/null
-          fi
-          H=$HOME; [ "${{ matrix.windowing }}" = gbm ] && H=/root
-          K=$H/.var/app/tv.kodi.Kodi/data
-          sudo mkdir -p $K/addons $K/userdata/addon_data/plugin.image.photoprism
-          sudo cp -r plugin.image.photoprism tools/screenshots/script.kpshot $K/addons/
-          sudo python3 tools/screenshots/kodi_deps.py plugin.image.photoprism/addon.xml $K
-          sudo tee $K/userdata/guisettings.xml > /dev/null <<'XML'
-          <settings version="2">
-            <setting id="services.webserver">true</setting>
-            <setting id="services.webserverport">8080</setting>
-            <setting id="services.webserverauthentication">false</setting>
-          </settings>
-          XML
-          sudo tee $K/userdata/addon_data/plugin.image.photoprism/settings.xml > /dev/null <<XML
-          <settings version="2">
-            <setting id="server_url">$PP_URL</setting>
-            <setting id="auth_mode">0</setting>
-            <setting id="username">admin</setting>
-            <setting id="password">$PP_PASS</setting>
-          </settings>
-          XML
-          E="--env=LIBGL_ALWAYS_SOFTWARE=1 --env=KODI_AE_SINK=NULL --filesystem=/tmp/pics:ro --filesystem=/tmp/shots"
+          tools/ci/real_kodi.sh start ${{ matrix.windowing }} ${{ matrix.hz }} 0
+          K=$HOME; [ "${{ matrix.windowing }}" = gbm ] && K=/root; K=$K/.var/app/tv.kodi.Kodi/data
           if [ "${{ matrix.windowing }}" = gbm ]; then
-            sudo systemctl stop getty@tty1 || true
-            sudo -i sh -c "XDG_RUNTIME_DIR=/run/user/0 dbus-run-session env -u DISPLAY flatpak run --nosocket=x11 --nosocket=fallback-x11 --nosocket=wayland --unset-env=DISPLAY --unset-env=WAYLAND_DISPLAY --device=all --filesystem=/run/udev:ro $E --env=HZ=${{ matrix.hz }} --env=UHD=${{ matrix.uhd && '1' || '0' }} --env=LD_PRELOAD=/tmp/pics/shim.so tv.kodi.Kodi --windowing=gbm --debug" > /tmp/kodi.out 2>&1 &
+            timeout 900 python3 tools/slideshow_timing.py /tmp/pics 25 plain:0:5 addon:1:1 addon:1:3 addon:1:5 addon:0:5 addon:1:20 still:1:5 || true
           else
-            sudo chown -R $USER $H/.var
-            Xvfb :99 -screen 0 1920x1080x24 +extension GLX +render -noreset > /dev/null 2>&1 &
-            sleep 3
-            flatpak run $E tv.kodi.Kodi --windowing=x11 -fs > /tmp/kodi.out 2>&1 &
+            timeout 900 python3 tools/slideshow_timing.py /tmp/pics 40 addon:1:5 still:1:5 || true
+            sudo sysctl -q fs.inotify.max_user_watches=524288
+            timeout 400 python3 tools/count_writes.py $K || true
           fi
-          timeout 500 python3 tools/kodi_picture_probe.py /tmp/shots /tmp/pics || true
-          echo "--- windowing"; sudo cat $K/temp/kodi.log | cut -c1-220 | grep -v "addon\|ActiveAE\|Python\|DBus" | grep -i "error\|loading the\|background loading\|photoprism.*\(slideshow\|error\|warn\)\|traceback\|Error Contents\|RESOLUTION" | head -40
+          echo "--- windowing"; sudo cat $K/temp/kodi.log | cut -c1-220 | grep -v "addon\|ActiveAE\|Python" | grep -i "photoprism.*\(slideshow\|error\|warn\)\|traceback\|Error Contents\|RESOLUTION" | head -40
           sudo cat /sys/class/drm/card*/device/uevent 2>/dev/null | head; ls /sys/class/drm
           echo "--- log"; tail -12 /tmp/kodi.out; sudo grep -i -E "gbm|drm|KodiPrism|photoprism.*(error|warn)|error" $K/temp/kodi.log | grep -v -i "ActiveAE\|jsonrpc" | cut -c1-200 | head -40

@@ -65,10 +65,11 @@ jobs:
       - name: Tests (source tree)
         run: make test
       - name: Tests (the unpacked release zip)
+        if: matrix.python-version == '3.11'  # the zip is the same for every Python: once, with Kodi 21's
         run: make test-zip
 
   package:
-    # runs next to the tests, not after them: coverage, lint and the add-on checker do not need their result
+    # runs next to the tests, not after them: coverage and lint do not need their result
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
@@ -80,13 +81,37 @@ jobs:
           cache: pip
           cache-dependency-path: .github/workflows/ci.yml
       - name: Install tools
-        run: pip install requests pillow hypothesis pytest coverage pyflakes mypy Kodistubs kodi-addon-checker
+        run: pip install requests pillow hypothesis pytest coverage pyflakes mypy Kodistubs
       - name: Coverage (fails below the threshold in the Makefile)
         run: make coverage
       - name: Lint (pyflakes + mypy)
         run: make lint
       - name: Build zip
         run: make build
+      - name: Repository content (what the repo branch would serve)
+        run: python3 tools/build_repo.py dist/repo dist/*.zip
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kodiprism-zips
+          path: |
+            dist/*.zip
+            dist/repo
+
+  checker:
+    # on its own: most of its time is a download, nothing else should wait for it
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    name: Kodi add-on checker
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .github/workflows/ci.yml
+      - run: pip install kodi-addon-checker
+      - run: make build
       - name: Kodi add-on checker (Omega), add-on and repository add-on
         run: |
           mkdir -p /tmp/check && for z in dist/*.zip; do unzip -q "$z" -d /tmp/check; done
@@ -98,11 +123,3 @@ jobs:
             echo "::warning::checker attempt $i failed"; sleep 20
           done
           exit 1
-      - name: Repository content (what the repo branch would serve)
-        run: python3 tools/build_repo.py dist/repo dist/*.zip
-      - uses: actions/upload-artifact@v6
-        with:
-          name: kodiprism-zips
-          path: |
-            dist/*.zip
-            dist/repo
