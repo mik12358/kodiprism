@@ -345,5 +345,5 @@ def skin_has_view(vfs, view):
                 found = re.search(r"<views>([\d\s,]+)</views>", fh.read())
             finally:
                 fh.close()
-            return bool(found) and str(view) in re.split(r"[\s,]+", found.group(1))
+            return found is not None and str(view) in re.split(r"[\s,]+", found.group(1))
     return False

@@ -830,13 +830,18 @@ class Plugin(object):
         """Switch the list of photos just sent to the skin's thumbnail view (Kodi opens lists of pictures as text)."""
         if not display.skin_has_view(xbmcvfs, THUMBNAIL_VIEW):
             return
+        tries = 0
         for _ in range(30):  # Kodi shows the list a moment after endOfDirectory()
             if not xbmc.getCondVisibility("Window.IsActive(pictures)"):
                 return  # e.g. read for a widget of the home screen
-            if xbmc.getInfoLabel("Container.FolderPath") == self.here and not xbmc.getCondVisibility("Container.IsUpdating"):
-                if not xbmc.getCondVisibility("Control.IsVisible(%d)" % THUMBNAIL_VIEW):
-                    xbmc.executebuiltin("Container.SetViewMode(%d)" % THUMBNAIL_VIEW)
-                return
+            if (xbmc.getInfoLabel("Container.FolderPath") == self.here and xbmc.getCondVisibility("Container.Content(images)")
+                    and not xbmc.getCondVisibility("Container.IsUpdating")):
+                # asked too early Kodi does not know the view yet and picks another one: look, and ask again
+                if xbmc.getCondVisibility("Control.IsVisible(%d)" % THUMBNAIL_VIEW) or tries == 5:
+                    return
+                tries += 1
+                xbmc.executebuiltin("Container.SetViewMode(%d)" % THUMBNAIL_VIEW)
+                xbmc.sleep(150)
             xbmc.sleep(100)
 
     def _picture_url(self, h, file_type=""):

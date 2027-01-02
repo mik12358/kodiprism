@@ -52,6 +52,8 @@ def test_skin_has_view():
     ("?action=photos&title=All", {"setting": "false"}, 0),
     ("?action=photos&title=All", {"window": False}, 0),
     ("?action=photos&title=All", {"wall": True}, 0),
+    ("?action=photos&title=All", {"late": 3}, 3),
+    ("?action=photos&title=All", {"late": 99}, 5),
     ("?action=photos&title=All", {"views": "50"}, 0),
     ("?action=photos&title=All", {"path": "elsewhere"}, 0)])
 def test_photo_lists_open_as_thumbnails(monkeypatch, query, change, expected):
@@ -61,7 +63,8 @@ def test_photo_lists_open_as_thumbnails(monkeypatch, query, change, expected):
         monkeypatch.setattr(plugin.xbmcvfs, n, getattr(vfs, n), raising=False)
     monkeypatch.setattr(plugin.xbmc, "sleep", lambda ms: None, raising=False)
     monkeypatch.setattr(plugin.xbmc, "getCondVisibility",
-                        lambda c: change.get("window", True) if "pictures" in c else change.get("wall", False) if "500" in c else False)
+                        lambda c: change.get("window", True) if "pictures" in c else "images" in c or
+                        ("500" in c and bool(change.get("wall") or len(done) >= change.get("late", 1))))
     label = plugin.xbmc.getInfoLabel
     monkeypatch.setattr(plugin.xbmc, "getInfoLabel", lambda k: change.get("path", "plugin://plugin.image.photoprism/" + query) if k == "Container.FolderPath" else label(k))
     monkeypatch.setattr(plugin.xbmc, "executebuiltin", lambda c, *a: done.append(c))
