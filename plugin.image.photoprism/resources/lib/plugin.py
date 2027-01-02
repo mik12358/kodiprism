@@ -40,6 +40,7 @@ SUPPORT_PICTURE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(
 # What a slideshow or the random list shows. type:image alone would leave out Live Photos (iPhone) and RAW files.
 PHOTO_TYPES = "type:image|raw|live|animated|vector"
 MEDIA_FILTER = re.compile(r"(?:^|\s)(?:type|photo|video|image|raw|live|animated|vector|media|document|audio):", re.I)
+THUMBNAIL_VIEW = 500  # "Wall" in Estuary, the thumbnail view of most skins
 KODI_FILES = ("jpg", "png", "gif", "bmp")  # originals Kodi can decode; for anything else ask PhotoPrism for a JPEG
 SESSION_CHECK = 120  # seconds: with a cached listing, older sessions are checked before their tokens go into URLs
 PROBE_BYTES = 131072  # enough for the header of a PhotoPrism preview (metadata stripped)
