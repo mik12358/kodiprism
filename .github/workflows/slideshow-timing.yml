@@ -18,14 +18,7 @@ jobs:
       matrix:
         include:
           - {windowing: x11, hz: "60"}
-          - {windowing: x11, hz: "60", addon: released}   # the version on main, to compare disk writes
-          - {windowing: gbm, hz: "23.976"}
-          - {windowing: gbm, hz: "25"}
-          - {windowing: gbm, hz: "29.97"}
-          - {windowing: gbm, hz: "50"}
           - {windowing: gbm, hz: "59.94"}
-          - {windowing: gbm, hz: "120"}
-          - {windowing: gbm, hz: "50", addon: kodi-beta}
     env:
       PP_URL: http://127.0.0.1:2342
       PP_PASS: ci-test-password-1
@@ -74,7 +67,7 @@ jobs:
         run: python3 tests/live_crawl.py
       - name: Kodi
         run: |
-          mkdir -p /tmp/pics && gcc -shared -fPIC -o /tmp/pics/shim.so tools/drm_mode_shim.c -I/usr/include/libdrm -ldl && cp /tmp/pp/originals/*.jpg /tmp/pics/
+          mkdir -p /tmp/pics /tmp/shots && chmod 777 /tmp/shots && gcc -shared -fPIC -o /tmp/pics/shim.so tools/drm_mode_shim.c -I/usr/include/libdrm -ldl && cp /tmp/pp/originals/*.jpg /tmp/pics/
           sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           if [ "${{ matrix.addon }}" = kodi-beta ]; then
             sudo flatpak remote-add --if-not-exists flathub-beta https://flathub.org/beta-repo/flathub-beta.flatpakrepo
@@ -102,7 +95,7 @@ jobs:
             <setting id="password">$PP_PASS</setting>
           </settings>
           XML
-          E="--env=LIBGL_ALWAYS_SOFTWARE=1 --env=KODI_AE_SINK=NULL --filesystem=/tmp/pics:ro"
+          E="--env=LIBGL_ALWAYS_SOFTWARE=1 --env=KODI_AE_SINK=NULL --filesystem=/tmp/pics:ro --filesystem=/tmp/shots"
           if [ "${{ matrix.windowing }}" = gbm ]; then
             sudo systemctl stop getty@tty1 || true
             sudo -i sh -c "XDG_RUNTIME_DIR=/run/user/0 dbus-run-session env -u DISPLAY flatpak run --nosocket=x11 --nosocket=fallback-x11 --nosocket=wayland --unset-env=DISPLAY --unset-env=WAYLAND_DISPLAY --device=all --filesystem=/run/udev:ro $E --env=HZ=${{ matrix.hz }} --env=LD_PRELOAD=/tmp/pics/shim.so tv.kodi.Kodi --windowing=gbm --debug" > /tmp/kodi.out 2>&1 &
@@ -112,13 +105,7 @@ jobs:
             sleep 3
             flatpak run $E tv.kodi.Kodi --windowing=x11 -fs > /tmp/kodi.out 2>&1 &
           fi
-          if [ "${{ matrix.windowing }}" = gbm ]; then
-            timeout 900 python3 tools/slideshow_timing.py /tmp/pics 25 plain:0:5 addon:1:1 addon:1:3 addon:1:5 addon:0:5 addon:1:20 still:1:5 || true
-          else
-            timeout 900 python3 tools/slideshow_timing.py /tmp/pics 40 addon:1:5 still:1:5 || true
-            sudo sysctl -q fs.inotify.max_user_watches=524288
-            timeout 400 python3 tools/count_writes.py $K || true
-          fi
-          echo "--- windowing"; sudo cat $K/temp/kodi.log | cut -c1-220 | grep -v "addon\|ActiveAE\|Python" | grep -i "photoprism.*\(slideshow\|error\|warn\)\|traceback\|Error Contents\|RESOLUTION" | head -40
+          timeout 500 python3 tools/kodi_picture_probe.py /tmp/shots || true
+          echo "--- windowing"; sudo cat $K/temp/kodi.log | cut -c1-220 | grep -v "addon\|ActiveAE\|Python" | grep -i "error\|loading the\|background loading\|photoprism.*\(slideshow\|error\|warn\)\|traceback\|Error Contents\|RESOLUTION" | head -40
           sudo cat /sys/class/drm/card*/device/uevent 2>/dev/null | head; ls /sys/class/drm
           echo "--- log"; tail -12 /tmp/kodi.out; sudo grep -i -E "gbm|drm|KodiPrism|photoprism.*(error|warn)|error" $K/temp/kodi.log | grep -v -i "ActiveAE\|jsonrpc" | cut -c1-200 | head -40
