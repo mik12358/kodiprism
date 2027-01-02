@@ -56,7 +56,8 @@ STR = {"albums": 30100, "folders": 30101, "moments": 30102, "calendar": 30103, "
        "first_run": 30130, "open_settings": 30131, "later": 30132, "newest": 30066, "oldest": 30067,
        "pattern_title": 30140, "pattern_1": 30141, "pattern_2": 30142, "pattern_3": 30143, "pattern_4": 30144,
        "pattern_5": 30145, "pattern_6": 30146, "pattern_failed": 30148,
-       "pattern_now": 30151, "pattern_dci": 30152, "pattern_moire": 30153}
+       "pattern_now": 30151, "pattern_dci": 30152, "pattern_moire": 30153,
+       "open_again": 30155, "photo_late": 30156}
 
 
 def L(key):
@@ -85,7 +86,7 @@ def s_bool(key):
 
 
 class Plugin(object):
-    def __init__(self, argv):
+    def __init__(self, argv, quiet=False):
         self.base = argv[0]
         self.here = argv[0] + (argv[2] if len(argv) > 2 else "")
         self.handle = int(argv[1])
@@ -107,7 +108,8 @@ class Plugin(object):
         root, fell_back = resolve_dir(user_dir, PROFILE)
         if fell_back:
             self.log.warning("Cache path %r not usable, falling back to %s" % (user_dir, root))
-            notify(L("cache_unwritable"))
+            if not quiet:
+                notify(L("cache_unwritable"))
         self.cache = DiskCache(root, s_int("cache_max_mb", 500), s_int("cache_ttl_hours", 24),
                                s_bool("cache_enabled") if s("cache_enabled") else True)
         self.api: Optional[PhotoPrism] = None
@@ -165,6 +167,22 @@ class Plugin(object):
         self._register_secrets(api)
         self.api = api
         return api
+
+    def keep_session(self):
+        """Use the session, so that PhotoPrism goes on accepting the picture addresses made with it (see viewer.py).
+        True if it gave other tokens: addresses in a list that is open are then no longer valid."""
+        api = self.connect()
+        before = (api.preview_token, api.download_token)
+        try:
+            api.refresh_config()
+        except AuthError:
+            self.invalidate_session()
+            api = self.connect()
+        if (api.preview_token, api.download_token) == before:
+            return False
+        self._save_session(api)
+        self._register_secrets(api)
+        return True
 
     @staticmethod
     def _session_file():
@@ -257,6 +275,9 @@ class Plugin(object):
 
         def worker():
             while True:
+                # a photo was opened meanwhile: leave the server to it (rendering a 4K picture takes all of a small one)
+                while xbmc.getCondVisibility("Window.IsActive(slideshow)") and not stop.is_set():
+                    time.sleep(0.3)
                 with lock:
                     if not jobs or stop.is_set() or api.rejected:
                         return

@@ -347,3 +347,11 @@ msgstr "El moiré en la fila inferior (2 PX) indica que la imagen se escala con 
 msgctxt "#30154"
 msgid "Show photos as thumbnails"
 msgstr "Mostrar las fotos como miniaturas"
+
+msgctxt "#30155"
+msgid "The connection to PhotoPrism was renewed: open the photo again"
+msgstr "Se ha renovado la conexión con PhotoPrism: abre la foto de nuevo"
+
+msgctxt "#30156"
+msgid "PhotoPrism has not sent this photo yet: it may still be preparing it"
+msgstr "PhotoPrism aún no ha enviado esta foto: quizá todavía la está preparando"

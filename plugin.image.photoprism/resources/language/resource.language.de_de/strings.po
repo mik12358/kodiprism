@@ -347,3 +347,11 @@ msgstr "Moiré in der unteren Reihe (2 PX) bedeutet, dass das Bild mit einem ung
 msgctxt "#30154"
 msgid "Show photos as thumbnails"
 msgstr "Fotos als Miniaturansichten anzeigen"
+
+msgctxt "#30155"
+msgid "The connection to PhotoPrism was renewed: open the photo again"
+msgstr "Die Verbindung zu PhotoPrism wurde erneuert: öffne das Foto noch einmal"
+
+msgctxt "#30156"
+msgid "PhotoPrism has not sent this photo yet: it may still be preparing it"
+msgstr "PhotoPrism hat dieses Foto noch nicht gesendet: es wird vielleicht noch vorbereitet"

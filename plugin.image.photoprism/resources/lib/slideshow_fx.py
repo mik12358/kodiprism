@@ -365,11 +365,12 @@ class Guard(object):
 
 
 def service_loop(guard, monitor, is_slideshow_active, slide=lambda: ("", False, ""), is_covered=lambda: False,
-                 is_ours=lambda: False, is_near=lambda: False):
+                 is_ours=lambda: False, is_near=lambda: False, viewer=None):
     """Body of service.py: restore leftovers, then watch until Kodi exits.
 
-    is_ours: the picture on the screen comes from PhotoPrism. Opened alone (no slideshow) it needs the moving pixel too:
-    Kodi draws it while it fades in and may then stop drawing before the last step, which leaves the screen dark or black.
+    is_ours: the picture on the screen comes from PhotoPrism. Opened alone (no slideshow) it needs the moving pixel too,
+    so that it is drawn exactly like the pictures of a slideshow.
+    viewer: viewer.Viewer, told what happens to single photos.
     is_near: the user is browsing pictures, one may be opened at any moment: look more often.
 
     is_covered: a video of the slideshow or the screensaver has taken the screen, the slideshow comes back after it."""
@@ -391,7 +392,12 @@ def service_loop(guard, monitor, is_slideshow_active, slide=lambda: ("", False, 
                 alone = False
         else:
             alone = False  # the slideshow has its own pixel
-        soon = (not alone and guard.ts is None) if active else is_near()
+        near = not active and is_near()
+        if viewer and near:
+            viewer.browsing()
+        elif viewer and active and guard.ts is None:
+            viewer.opened(is_ours())
+        soon = (not alone and guard.ts is None) if active else near
         if monitor.waitForAbort(0.2 if measuring else 0.3 if soon else 1):
             break
     if guard.redraw:

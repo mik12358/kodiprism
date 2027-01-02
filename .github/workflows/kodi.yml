@@ -45,7 +45,7 @@ jobs:
       - name: Look at the screen
         run: |
           tools/ci/real_kodi.sh start gbm ${{ matrix.hz }} ${{ matrix.uhd }}
-          sudo "$(which python3)" tools/kodi_picture_probe.py /tmp/shots /root/.var/app/tv.kodi.Kodi/data ${{ matrix.check }}
+          sudo "$(which python3)" tools/kodi_picture_probe.py /root/.var/app/tv.kodi.Kodi/data ${{ matrix.check }}
       - name: Problems in kodi.log
         if: always()
         run: |
