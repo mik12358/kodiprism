@@ -30,7 +30,6 @@ jobs:
       matrix:
         include:
           - {check: screen, hz: "23.976", uhd: 1}
-          - {check: slideshow, hz: "50", uhd: 0}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6

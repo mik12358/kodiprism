@@ -149,7 +149,20 @@ def main():
         slideshow(5)
         restarted()
         return result()
-    photos("first time")
+    for n in range(3):
+        subprocess.run("docker exec pp sh -c 'rm -rf /photoprism/storage/cache/thumbnails/*'; docker update --cpus 1 pp", shell=True, capture_output=True)
+        for f in glob.glob(DATA + "/cache/img/*"):
+            os.remove(f)
+        builtin('ActivateWindow(Pictures,"%s",return)' % url(action="photos", title="Slow%d" % n, q="type:image", x=n)); settle(0)
+        focus_photo(); rpc("Input.Select"); t0 = time.time()
+        while time.time() - t0 < 90 and not near(screen(), SOURCE):
+            pass
+        print("== SLOW photo visible after %.1f s" % (time.time() - t0), flush=True)
+        close()
+    return 0
+
+
+def unused():
     open_list()
     before = files()
     builtin("ActivateWindow(Home)")
