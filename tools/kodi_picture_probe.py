@@ -56,6 +56,12 @@ def main():
             break
         except Exception:  # noqa: BLE001 - still starting
             time.sleep(2)
+    for a in ("script.module.certifi", "script.module.chardet", "script.module.idna", "script.module.urllib3",
+              "script.module.requests", "script.kpshot", "plugin.image.photoprism"):
+        try:
+            rpc("Addons.SetAddonEnabled", {"addonid": a, "enabled": True})
+        except Exception as e:  # noqa: BLE001
+            print("enable", a, e)
     time.sleep(8)
     for case in ("first", "again", "after a slideshow"):
         if case == "after a slideshow":
