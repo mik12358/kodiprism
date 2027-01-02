@@ -1,6 +1,6 @@
 name: Real Kodi
-# The everyday path (photo list, one photo, slideshow) in a REAL Kodi 21 as on LibreELEC: GBM, 3840x2160 at 23.976 Hz,
-# with a REAL PhotoPrism. Fails when the screen is not what it should be: tools/kodi_picture_probe.py.
+# The everyday path in a REAL Kodi 21 as on LibreELEC (GBM), with a REAL PhotoPrism: photo list and single photos at
+# 3840x2160, display time of a slideshow (at a size software rendering can keep up with). Fails when the screen is not what it should be: tools/kodi_picture_probe.py.
 # Runs next to CI on pull requests that touch the add-on or these tools; not again on main (same content).
 on:
   workflow_dispatch:
@@ -23,8 +23,14 @@ concurrency:
   cancel-in-progress: true
 jobs:
   screen:
-    name: LibreELEC-style 4K
+    name: ${{ matrix.check }}
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {check: screen, hz: "23.976", uhd: 1}
+          - {check: slideshow, hz: "50", uhd: 0}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
@@ -38,8 +44,8 @@ jobs:
         run: tools/ci/real_kodi.sh prepare gbm
       - name: Look at the screen
         run: |
-          tools/ci/real_kodi.sh start gbm 23.976 1
-          sudo "$(which python3)" tools/kodi_picture_probe.py /tmp/shots /root/.var/app/tv.kodi.Kodi/data
+          tools/ci/real_kodi.sh start gbm ${{ matrix.hz }} ${{ matrix.uhd }}
+          sudo "$(which python3)" tools/kodi_picture_probe.py /tmp/shots /root/.var/app/tv.kodi.Kodi/data ${{ matrix.check }}
       - name: Problems in kodi.log
         if: always()
         run: |

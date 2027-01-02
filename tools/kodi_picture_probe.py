@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The everyday path in a REAL Kodi, looking at the screen; exits with 1 when something is wrong (kodi.yml).
 
-    python3 tools/kodi_picture_probe.py <folder Kodi can write screenshots to> <Kodi data folder> [refresh rate]
+    python3 tools/kodi_picture_probe.py <folder Kodi can write screenshots to> <Kodi data folder> <screen|slideshow>
 
 - a list of photos opens as thumbnails, also the first time;
 - one photo opened from it (JPEG XL, then a JPEG) is really on the screen, at full brightness, before and after a slideshow;
@@ -21,7 +21,7 @@ from slideshow_timing import get, put, watch  # noqa: E402
 
 OUT, DATA = sys.argv[1], os.path.join(sys.argv[2], "userdata", "addon_data", "plugin.image.photoprism")
 WRONG = []
-SOURCE = (150, 90, 200)  # colours of tools/ci/big_photos.py
+SOURCE = (148, 88, 187)  # tools/ci/big_photos.py as Kodi shows them
 
 
 def check(ok, what, *details):
@@ -124,6 +124,10 @@ def main():
         except Exception as e:  # noqa: BLE001
             print("enable", a, e)
     time.sleep(6)
+    if sys.argv[3] == "slideshow":
+        slideshow(1)
+        slideshow(5)
+        return result()
     photos("first time")
     open_list()
     before = files()
@@ -133,8 +137,15 @@ def main():
     after = files()
     check(before and before == after, "opening the list again writes nothing", [p[len(DATA):] for p in after if after[p] != before.get(p)])
     builtin("ActivateWindow(Home)")
-    slideshow(5)
+    builtin("RunPlugin(%s)" % url(action="slideshow", order="newest"))
+    time.sleep(15)
+    rpc("Input.ExecuteAction", {"action": "stop"})
+    time.sleep(3)
     photos("after a slideshow")
+    return result()
+
+
+def result():
     print("== result:", "WRONG: " + "; ".join(WRONG) if WRONG else "all right", flush=True)
     return 1 if WRONG else 0
 
