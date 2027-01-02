@@ -17,8 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {windowing: x11, hz: "60"}
-          - {windowing: gbm, hz: "59.94"}
+          - {windowing: gbm, hz: "59.94", uhd: true}
+          - {windowing: gbm, hz: "29.97", uhd: true}
     env:
       PP_URL: http://127.0.0.1:2342
       PP_PASS: ci-test-password-1
@@ -41,6 +41,18 @@ jobs:
       - if: ${{ matrix.addon == 'released' }}
         run: git fetch -q origin main && git checkout -q FETCH_HEAD -- plugin.image.photoprism
       - run: python3 tests/live_bugs.py make /tmp/pp/originals
+      - run: |   # big pictures like those of a camera, JPEG and JPEG XL, newest first in the list
+          cd /tmp/pp/originals && python3 - <<'PY'
+          import os, piexif, subprocess
+          from PIL import Image
+          for i in range(4):
+              ex = piexif.dump({"Exif": {piexif.ExifIFD.DateTimeOriginal: b"2025:01:%02d 10:00:00" % (i + 1)}, "0th": {}})
+              noise = Image.effect_noise((1500, 1000), 60).resize((6000, 4000))
+              Image.merge("RGB", [noise.point(lambda v, k=k: min(255, v * k // 128)) for k in (150, 90, 200)]).save("big_%d.jpg" % i, quality=92, exif=ex)
+              if i % 2:
+                  subprocess.run(["cjxl", "-e", "3", "-d", "1", "--lossless_jpeg=0", "big_%d.jpg" % i, "big_%d.jxl" % i], check=True, capture_output=True); os.remove("big_%d.jpg" % i)
+          PY
+          ls -l | head -30
       - name: PhotoPrism
         run: |
           mkdir -p /tmp/pp/storage
@@ -98,7 +110,7 @@ jobs:
           E="--env=LIBGL_ALWAYS_SOFTWARE=1 --env=KODI_AE_SINK=NULL --filesystem=/tmp/pics:ro --filesystem=/tmp/shots"
           if [ "${{ matrix.windowing }}" = gbm ]; then
             sudo systemctl stop getty@tty1 || true
-            sudo -i sh -c "XDG_RUNTIME_DIR=/run/user/0 dbus-run-session env -u DISPLAY flatpak run --nosocket=x11 --nosocket=fallback-x11 --nosocket=wayland --unset-env=DISPLAY --unset-env=WAYLAND_DISPLAY --device=all --filesystem=/run/udev:ro $E --env=HZ=${{ matrix.hz }} --env=LD_PRELOAD=/tmp/pics/shim.so tv.kodi.Kodi --windowing=gbm --debug" > /tmp/kodi.out 2>&1 &
+            sudo -i sh -c "XDG_RUNTIME_DIR=/run/user/0 dbus-run-session env -u DISPLAY flatpak run --nosocket=x11 --nosocket=fallback-x11 --nosocket=wayland --unset-env=DISPLAY --unset-env=WAYLAND_DISPLAY --device=all --filesystem=/run/udev:ro $E --env=HZ=${{ matrix.hz }} --env=UHD=${{ matrix.uhd && '1' || '0' }} --env=LD_PRELOAD=/tmp/pics/shim.so tv.kodi.Kodi --windowing=gbm --debug" > /tmp/kodi.out 2>&1 &
           else
             sudo chown -R $USER $H/.var
             Xvfb :99 -screen 0 1920x1080x24 +extension GLX +render -noreset > /dev/null 2>&1 &
@@ -106,6 +118,6 @@ jobs:
             flatpak run $E tv.kodi.Kodi --windowing=x11 -fs > /tmp/kodi.out 2>&1 &
           fi
           timeout 500 python3 tools/kodi_picture_probe.py /tmp/shots || true
-          echo "--- windowing"; sudo cat $K/temp/kodi.log | cut -c1-220 | grep -v "addon\|ActiveAE\|Python" | grep -i "error\|loading the\|background loading\|photoprism.*\(slideshow\|error\|warn\)\|traceback\|Error Contents\|RESOLUTION" | head -40
+          echo "--- windowing"; sudo cat $K/temp/kodi.log | cut -c1-220 | grep -v "addon\|ActiveAE\|Python\|DBus" | grep -i "error\|loading the\|background loading\|photoprism.*\(slideshow\|error\|warn\)\|traceback\|Error Contents\|RESOLUTION" | head -40
           sudo cat /sys/class/drm/card*/device/uevent 2>/dev/null | head; ls /sys/class/drm
           echo "--- log"; tail -12 /tmp/kodi.out; sudo grep -i -E "gbm|drm|KodiPrism|photoprism.*(error|warn)|error" $K/temp/kodi.log | grep -v -i "ActiveAE\|jsonrpc" | cut -c1-200 | head -40

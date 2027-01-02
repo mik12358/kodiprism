@@ -10,6 +10,11 @@
 static void set(drmModeModeInfo *m)
 {
   double hz = atof(getenv("HZ") ? getenv("HZ") : "60");
+  if (getenv("UHD") && *getenv("UHD") == '1') /* 3840x2160, CTA-861 timings */
+  {
+    m->hdisplay = 3840; m->hsync_start = 4016; m->hsync_end = 4104; m->htotal = 4400; m->hskew = 0;
+    m->vdisplay = 2160; m->vsync_start = 2168; m->vsync_end = 2178; m->vtotal = 2250; m->vscan = 0;
+  }
   m->clock = (unsigned)(m->htotal * (double)m->vtotal * hz / 1000.0 + 0.5);
   m->vrefresh = (unsigned)(hz + 0.5);
   snprintf(m->name, sizeof(m->name), "%dx%d", m->hdisplay, m->vdisplay);
