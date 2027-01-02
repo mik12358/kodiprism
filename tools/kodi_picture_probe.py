@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Open ONE picture from an album in a REAL Kodi and look at the screen: is it there? (Kodi on :8080)
 
-    python3 tools/kodi_picture_probe.py <folder Kodi can write screenshots to>
+    python3 tools/kodi_picture_probe.py <folder Kodi can write screenshots to> <folder with a picture>
 
 Also tells which view Kodi uses for an album, and how the same picture looks before and after a KodiPrism slideshow.
 """
+import base64
 import glob
 import os
 import sys
@@ -31,6 +32,9 @@ def look(what):
         w, h = im.size
         mid = im.crop((w // 2 - w // 8, h // 2 - h // 8, w // 2 + w // 8, h // 2 + h // 8))
         screen = "%dx%d centre %s" % (w, h, [round(x) for x in ImageStat.Stat(mid).mean])
+        if what == "list, first":
+            im.resize((480, 270)).save("/tmp/wall.jpg", quality=60)
+            print("WALL", base64.b64encode(open("/tmp/wall.jpg", "rb").read()).decode(), flush=True)
         os.remove(found[-1])
     i = rpc("XBMC.GetInfoLabels", {"labels": LABELS})
     print("== %s | %s | %s" % (what, screen, {k: v[-70:] for k, v in i.items() if v}), flush=True)
@@ -43,7 +47,8 @@ def first_photo():
         label = rpc("XBMC.GetInfoLabels", {"labels": ["ListItem.Label", "ListItem.FileNameAndPath"]})
         if not b["ListItem.IsFolder"] and "/api/v1/" in label["ListItem.FileNameAndPath"]:
             break
-        rpc("Input.Down")
+        wall = rpc("XBMC.GetInfoBooleans", {"booleans": ["Control.IsVisible(500)"]})["Control.IsVisible(500)"]
+        rpc("Input.Right" if wall else "Input.Down")
         time.sleep(0.5)
     look("photo focused in the list")
     rpc("Input.Select")
@@ -63,6 +68,12 @@ def main():
         except Exception as e:  # noqa: BLE001
             print("enable", a, e)
     time.sleep(8)
+    for pic in sorted(glob.glob(sys.argv[2] + "/*.jpg"))[:1]:
+        rpc("Player.Open", {"item": {"file": pic}})
+        time.sleep(7)
+        look("Kodi alone, a picture on disk")
+        rpc("Input.Back")
+        time.sleep(3)
     for case in ("first", "again", "after a slideshow"):
         if case == "after a slideshow":
             builtin("RunPlugin(%s)" % url(action="slideshow", order="oldest"))

@@ -86,6 +86,7 @@ def s_bool(key):
 class Plugin(object):
     def __init__(self, argv):
         self.base = argv[0]
+        self.here = argv[0] + (argv[2] if len(argv) > 2 else "")
         self.handle = int(argv[1])
         self.params = dict(parse_qsl(argv[2].lstrip("?"))) if len(argv) > 2 else {}
         self.page_size = s_int("page_size", 60)
@@ -110,6 +111,7 @@ class Plugin(object):
                                s_bool("cache_enabled") if s("cache_enabled") else True)
         self.api: Optional[PhotoPrism] = None
         self._prefetch: List[Tuple[str, str]] = []
+        self._thumbnails = False
 
     # ---------- helpers ----------
     def url(self, **kw):
@@ -819,8 +821,22 @@ class Plugin(object):
             self.add_dir("[B]%s[/B]" % L("shuffle"), self.url(**again))
         if not items:
             notify(L("no_items"), error=False)
+        self._thumbnails = bool(items) and not flat and s_bool("photo_thumbnails")
         # "Shuffle again" replaces the list, otherwise Back would walk through every earlier draw
         xbmcplugin.endOfDirectory(self.handle, updateListing="r" in self.params, cacheToDisc=False)
+
+    def _show_thumbnails(self):
+        """Switch the list of photos just sent to the skin's thumbnail view (Kodi opens lists of pictures as text)."""
+        if not display.skin_has_view(xbmcvfs, THUMBNAIL_VIEW):
+            return
+        for _ in range(30):  # Kodi shows the list a moment after endOfDirectory()
+            if not xbmc.getCondVisibility("Window.IsActive(pictures)"):
+                return  # e.g. read for a widget of the home screen
+            if xbmc.getInfoLabel("Container.FolderPath") == self.here and not xbmc.getCondVisibility("Container.IsUpdating"):
+                if not xbmc.getCondVisibility("Control.IsVisible(%d)" % THUMBNAIL_VIEW):
+                    xbmc.executebuiltin("Container.SetViewMode(%d)" % THUMBNAIL_VIEW)
+                return
+            xbmc.sleep(100)
 
     def _picture_url(self, h, file_type=""):
         api = self.connect()
@@ -1038,6 +1054,8 @@ class Plugin(object):
         else:
             if action in ACTION_ONLY:
                 self._close_action()
+            if self._thumbnails:
+                self._show_thumbnails()
             if self.api:
                 self.run_prefetch()
                 self.run_probe()

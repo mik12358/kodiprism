@@ -117,7 +117,7 @@ jobs:
             sleep 3
             flatpak run $E tv.kodi.Kodi --windowing=x11 -fs > /tmp/kodi.out 2>&1 &
           fi
-          timeout 500 python3 tools/kodi_picture_probe.py /tmp/shots || true
+          timeout 500 python3 tools/kodi_picture_probe.py /tmp/shots /tmp/pics || true
           echo "--- windowing"; sudo cat $K/temp/kodi.log | cut -c1-220 | grep -v "addon\|ActiveAE\|Python\|DBus" | grep -i "error\|loading the\|background loading\|photoprism.*\(slideshow\|error\|warn\)\|traceback\|Error Contents\|RESOLUTION" | head -40
           sudo cat /sys/class/drm/card*/device/uevent 2>/dev/null | head; ls /sys/class/drm
           echo "--- log"; tail -12 /tmp/kodi.out; sudo grep -i -E "gbm|drm|KodiPrism|photoprism.*(error|warn)|error" $K/temp/kodi.log | grep -v -i "ActiveAE\|jsonrpc" | cut -c1-200 | head -40

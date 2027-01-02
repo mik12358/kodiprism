@@ -343,3 +343,7 @@ msgstr "Questa uscita è più larga di un pannello TV 16:9 (3840x2160): il TV la
 msgctxt "#30153"
 msgid "Moire in the bottom row (2 PX) means the picture is scaled by an odd factor: an interface at 720p (GUI limit '720', or '1080 / 720 (>30Hz)' at more than 30 Hz), a 4096x2160 output, or a TV that enlarges the picture (check the white frame)."
 msgstr "Il moiré nella riga in basso (2 PX) indica che l'immagine è scalata di un fattore non intero: interfaccia a 720p (limite '720', oppure '1080 / 720 (>30Hz)' sopra i 30 Hz), uscita 4096x2160, oppure un TV che ingrandisce l'immagine (controlla la cornice bianca)."
+
+msgctxt "#30154"
+msgid "Show photos as thumbnails"
+msgstr "Mostra le foto come miniature"
