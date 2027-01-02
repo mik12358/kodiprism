@@ -77,3 +77,19 @@ def test_thumbnails_wait_while_a_photo_is_open(monkeypatch):
     monkeypatch.setattr(plugin.time, "sleep", lambda s: None)
     monkeypatch.setattr(api_mod.PhotoPrism, "fetch_bytes", lambda self, u: got.append(list(opened)))
     run("?action=photos"); assert got and got[0] == []
+
+
+def test_a_refused_login_is_not_repeated_every_minute():
+    class Refused(Plugin):
+        def keep_session(self): self.kept += 1; raise api_mod.AuthError("wrong password")
+    p = Refused(); v, clock, _, _ = make(p)
+    for _ in range(890):
+        v.browsing(); clock.t += 1
+    assert p.kept == 1
+
+
+def test_a_placeholder_is_reported():
+    p = Plugin(Api()); p.api.r["type"] = "image/svg+xml"; v, clock, told, _ = make(p); v.browsing()
+    for _ in range(20):
+        v.opened(False); clock.t += 1
+    assert told == ["photo_late"]
