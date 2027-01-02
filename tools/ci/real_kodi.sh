@@ -14,9 +14,10 @@ prepare() {
   local img=photoprism/photoprism:261029 beta=$1 i
   (for i in 1 2 3 4 5; do docker pull -q $img && exit 0; sleep $((i * 10)); done; exit 1) > /tmp/pull.log 2>&1 & local pull=$!
   sudo apt-get update -q > /dev/null
-  local extra=""; [ "$WIN" = gbm ] && extra="libdrm-dev linux-modules-extra-$(uname -r)" || extra="xvfb inotify-tools"
+  local extra=""; [ "$WIN" = gbm ] && extra=libdrm-dev || extra="xvfb inotify-tools"
   # shellcheck disable=SC2086
   sudo apt-get install -y -q --no-install-recommends libjxl-tools ffmpeg libimage-exiftool-perl flatpak $extra > /dev/null
+  if [ "$WIN" = gbm ] && ! modinfo vkms > /dev/null 2>&1; then sudo apt-get install -y -q "linux-modules-extra-$(uname -r)" > /dev/null; fi
   (local remote=flathub url=https://dl.flathub.org/repo/flathub.flatpakrepo ref=tv.kodi.Kodi
    sudo flatpak remote-add --if-not-exists $remote $url
    if [ "$beta" = beta ]; then
