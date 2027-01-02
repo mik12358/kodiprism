@@ -333,17 +333,3 @@ def advice(f):
         else:
             out.append(("ok", "Settings are consistent with a %dx%d interface (no picture measured)." % (gw, gh)))
     return out
-
-
-def skin_has_view(vfs, view):
-    """Does the current skin offer this view id for pictures? (`<views>` of its MyPics.xml)"""
-    for folder in vfs.listdir("special://skin/")[0]:
-        path = "special://skin/%s/MyPics.xml" % folder
-        if vfs.exists(path):
-            fh = vfs.File(path)
-            try:
-                found = re.search(r"<views>([\d\s,]+)</views>", fh.read())
-            finally:
-                fh.close()
-            return found is not None and str(view) in re.split(r"[\s,]+", found.group(1))
-    return False

@@ -8,7 +8,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from resources.lib import slideshow_fx, viewer
+from resources.lib import slideshow_fx
 from resources.lib.logger import AddonLog
 
 SLIDESHOW_WINDOW = 12007
@@ -48,18 +48,6 @@ class Redraw(object):
         self.window = self.pixel = None
 
 
-def make_plugin():
-    """The add-on itself, with the settings as they are now (an Addon object keeps those of its creation)."""
-    from resources.lib import plugin  # here: loading it takes time and memory, and many sessions never need it
-    plugin.ADDON = xbmcaddon.Addon()
-    return plugin.Plugin([viewer.BASE, "-1", ""], quiet=True)
-
-
-def tell(key):
-    from resources.lib import plugin
-    plugin.notify(plugin.L(key), error=False)
-
-
 def run():
     addon = xbmcaddon.Addon()
     profile = xbmcvfs.translatePath(addon.getAddonInfo("profile"))
@@ -75,11 +63,7 @@ def run():
                                            xbmc.getCondVisibility("Slideshow.IsPaused"),
                                            xbmc.getInfoLabel("System.FPS")),
                                   lambda: xbmc.getCondVisibility("Window.IsActive(fullscreenvideo) | "
-                                                                 "Window.IsActive(screensaver) | System.ScreenSaverActive"),
-                                  lambda: "/api/v1/" in xbmc.getInfoLabel("Slideshow.Path"),
-                                  lambda: xbmc.getCondVisibility("Window.IsActive(pictures)"),
-                                  viewer.Viewer(log, make_plugin, xbmc.getInfoLabel, tell,
-                                                lambda: xbmc.executebuiltin("Container.Refresh")))
+                                                                 "Window.IsActive(screensaver) | System.ScreenSaverActive"))
     finally:
         home.clearProperty(slideshow_fx.SERVICE_PROP)
         home.clearProperty(slideshow_fx.REDRAW_PROP)

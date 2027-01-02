@@ -343,15 +343,3 @@ msgstr "Diese Ausgabe ist breiter als ein 16:9-Fernsehbild (3840x2160): Der Fern
 msgctxt "#30153"
 msgid "Moire in the bottom row (2 PX) means the picture is scaled by an odd factor: an interface at 720p (GUI limit '720', or '1080 / 720 (>30Hz)' at more than 30 Hz), a 4096x2160 output, or a TV that enlarges the picture (check the white frame)."
 msgstr "Moiré in der unteren Reihe (2 PX) bedeutet, dass das Bild mit einem ungeraden Faktor skaliert wird: eine Oberfläche in 720p (GUI-Begrenzung '720' oder '1080 / 720 (>30Hz)' über 30 Hz), eine Ausgabe in 4096x2160 oder ein Fernseher, der das Bild vergrößert (prüfe den weißen Rahmen)."
-
-msgctxt "#30154"
-msgid "Show photos as thumbnails"
-msgstr "Fotos als Miniaturansichten anzeigen"
-
-msgctxt "#30155"
-msgid "The connection to PhotoPrism was renewed: open the photo again"
-msgstr "Die Verbindung zu PhotoPrism wurde erneuert: öffne das Foto noch einmal"
-
-msgctxt "#30156"
-msgid "PhotoPrism has not sent this photo yet: it may still be preparing it"
-msgstr "PhotoPrism hat dieses Foto noch nicht gesendet: es wird vielleicht noch vorbereitet"

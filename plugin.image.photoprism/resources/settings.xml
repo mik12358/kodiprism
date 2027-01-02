@@ -76,9 +76,6 @@
         <setting id="disable_pan_zoom" type="boolean" label="30134">
           <level>0</level><default>true</default><control type="toggle"/>
         </setting>
-        <setting id="photo_thumbnails" type="boolean" label="30154">
-          <level>0</level><default>true</default><control type="toggle"/>
-        </setting>
         <setting id="thumb_size" type="string" label="30022">
           <level>0</level><default>tile_500</default>
           <constraints><options>

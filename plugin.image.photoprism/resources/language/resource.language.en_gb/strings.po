@@ -343,15 +343,3 @@ msgstr ""
 msgctxt "#30153"
 msgid "Moire in the bottom row (2 PX) means the picture is scaled by an odd factor: an interface at 720p (GUI limit '720', or '1080 / 720 (>30Hz)' at more than 30 Hz), a 4096x2160 output, or a TV that enlarges the picture (check the white frame)."
 msgstr ""
-
-msgctxt "#30154"
-msgid "Show photos as thumbnails"
-msgstr ""
-
-msgctxt "#30155"
-msgid "The connection to PhotoPrism was renewed: open the photo again"
-msgstr ""
-
-msgctxt "#30156"
-msgid "PhotoPrism has not sent this photo yet: it may still be preparing it"
-msgstr ""

@@ -40,7 +40,6 @@ SUPPORT_PICTURE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(
 # What a slideshow or the random list shows. type:image alone would leave out Live Photos (iPhone) and RAW files.
 PHOTO_TYPES = "type:image|raw|live|animated|vector"
 MEDIA_FILTER = re.compile(r"(?:^|\s)(?:type|photo|video|image|raw|live|animated|vector|media|document|audio):", re.I)
-THUMBNAIL_VIEW = 500  # "Wall" in Estuary, the thumbnail view of most skins
 KODI_FILES = ("jpg", "png", "gif", "bmp")  # originals Kodi can decode; for anything else ask PhotoPrism for a JPEG
 SESSION_CHECK = 120  # seconds: with a cached listing, older sessions are checked before their tokens go into URLs
 PROBE_BYTES = 131072  # enough for the header of a PhotoPrism preview (metadata stripped)
@@ -56,8 +55,7 @@ STR = {"albums": 30100, "folders": 30101, "moments": 30102, "calendar": 30103, "
        "first_run": 30130, "open_settings": 30131, "later": 30132, "newest": 30066, "oldest": 30067,
        "pattern_title": 30140, "pattern_1": 30141, "pattern_2": 30142, "pattern_3": 30143, "pattern_4": 30144,
        "pattern_5": 30145, "pattern_6": 30146, "pattern_failed": 30148,
-       "pattern_now": 30151, "pattern_dci": 30152, "pattern_moire": 30153,
-       "open_again": 30155, "photo_late": 30156}
+       "pattern_now": 30151, "pattern_dci": 30152, "pattern_moire": 30153}
 
 
 def L(key):
@@ -86,9 +84,8 @@ def s_bool(key):
 
 
 class Plugin(object):
-    def __init__(self, argv, quiet=False):
+    def __init__(self, argv):
         self.base = argv[0]
-        self.here = argv[0] + (argv[2] if len(argv) > 2 else "")
         self.handle = int(argv[1])
         self.params = dict(parse_qsl(argv[2].lstrip("?"))) if len(argv) > 2 else {}
         self.page_size = s_int("page_size", 60)
@@ -108,13 +105,11 @@ class Plugin(object):
         root, fell_back = resolve_dir(user_dir, PROFILE)
         if fell_back:
             self.log.warning("Cache path %r not usable, falling back to %s" % (user_dir, root))
-            if not quiet:
-                notify(L("cache_unwritable"))
+            notify(L("cache_unwritable"))
         self.cache = DiskCache(root, s_int("cache_max_mb", 500), s_int("cache_ttl_hours", 24),
                                s_bool("cache_enabled") if s("cache_enabled") else True)
         self.api: Optional[PhotoPrism] = None
         self._prefetch: List[Tuple[str, str]] = []
-        self._thumbnails = False
 
     # ---------- helpers ----------
     def url(self, **kw):
@@ -167,22 +162,6 @@ class Plugin(object):
         self._register_secrets(api)
         self.api = api
         return api
-
-    def keep_session(self):
-        """Use the session, so that PhotoPrism goes on accepting the picture addresses made with it (see viewer.py).
-        True if it gave other tokens: addresses in a list that is open are then no longer valid."""
-        api = self.connect()
-        before = (api.preview_token, api.download_token)
-        try:
-            api.refresh_config()
-        except AuthError:
-            self.invalidate_session()
-            api = self.connect()
-        if (api.preview_token, api.download_token) == before:
-            return False
-        self._save_session(api)
-        self._register_secrets(api)
-        return True
 
     @staticmethod
     def _session_file():
@@ -275,9 +254,6 @@ class Plugin(object):
 
         def worker():
             while True:
-                # a photo was opened meanwhile: leave the server to it (rendering a 4K picture takes all of a small one)
-                while xbmc.getCondVisibility("Window.IsActive(slideshow)") and not stop.is_set():
-                    time.sleep(0.3)
                 with lock:
                     if not jobs or stop.is_set() or api.rejected:
                         return
@@ -843,27 +819,8 @@ class Plugin(object):
             self.add_dir("[B]%s[/B]" % L("shuffle"), self.url(**again))
         if not items:
             notify(L("no_items"), error=False)
-        self._thumbnails = bool(items) and not flat and s_bool("photo_thumbnails")
         # "Shuffle again" replaces the list, otherwise Back would walk through every earlier draw
         xbmcplugin.endOfDirectory(self.handle, updateListing="r" in self.params, cacheToDisc=False)
-
-    def _show_thumbnails(self):
-        """Switch the list of photos just sent to the skin's thumbnail view (Kodi opens lists of pictures as text)."""
-        if not display.skin_has_view(xbmcvfs, THUMBNAIL_VIEW):
-            return
-        tries = 0
-        for _ in range(30):  # Kodi shows the list a moment after endOfDirectory()
-            if not xbmc.getCondVisibility("Window.IsActive(pictures)"):
-                return  # e.g. read for a widget of the home screen
-            if (xbmc.getInfoLabel("Container.FolderPath") == self.here and xbmc.getCondVisibility("Container.Content(images)")
-                    and not xbmc.getCondVisibility("Container.IsUpdating")):
-                # asked too early Kodi does not know the view yet and picks another one: look, and ask again
-                if xbmc.getCondVisibility("Control.IsVisible(%d)" % THUMBNAIL_VIEW) or tries == 5:
-                    return
-                tries += 1
-                xbmc.executebuiltin("Container.SetViewMode(%d)" % THUMBNAIL_VIEW)
-                xbmc.sleep(150)
-            xbmc.sleep(100)
 
     def _picture_url(self, h, file_type=""):
         api = self.connect()
@@ -1081,8 +1038,6 @@ class Plugin(object):
         else:
             if action in ACTION_ONLY:
                 self._close_action()
-            if self._thumbnails:
-                self._show_thumbnails()
             if self.api:
                 self.run_prefetch()
                 self.run_probe()

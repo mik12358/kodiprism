@@ -343,15 +343,3 @@ msgstr "Esa salida es más ancha que un panel de televisor 16:9 (3840x2160): el 
 msgctxt "#30153"
 msgid "Moire in the bottom row (2 PX) means the picture is scaled by an odd factor: an interface at 720p (GUI limit '720', or '1080 / 720 (>30Hz)' at more than 30 Hz), a 4096x2160 output, or a TV that enlarges the picture (check the white frame)."
 msgstr "El moiré en la fila inferior (2 PX) indica que la imagen se escala con un factor no entero: una interfaz en 720p (límite '720', o '1080 / 720 (>30Hz)' por encima de 30 Hz), una salida de 4096x2160 o un televisor que amplía la imagen (comprueba el marco blanco)."
-
-msgctxt "#30154"
-msgid "Show photos as thumbnails"
-msgstr "Mostrar las fotos como miniaturas"
-
-msgctxt "#30155"
-msgid "The connection to PhotoPrism was renewed: open the photo again"
-msgstr "Se ha renovado la conexión con PhotoPrism: abre la foto de nuevo"
-
-msgctxt "#30156"
-msgid "PhotoPrism has not sent this photo yet: it may still be preparing it"
-msgstr "PhotoPrism aún no ha enviado esta foto: quizá todavía la está preparando"

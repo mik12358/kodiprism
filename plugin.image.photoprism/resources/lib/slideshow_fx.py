@@ -153,7 +153,6 @@ class Guard(object):
         self.seen_active = False
         self._ts = None  # which prepare() the service is watching
         self._pace = None
-        self.ts = None            # of the KodiPrism slideshow seen by the last tick, None without one
         self._fps = None
         self._settled = False
         self._learned = None      # (key, pace) to remember when the slideshow ends
@@ -287,7 +286,6 @@ class Guard(object):
     def tick(self, slideshow_active, index="", paused=False, fps=""):
         """Returns True while the pace is being measured (then call again soon)."""
         st = self._read()
-        self.ts = st.get("ts", 0) if st else None
         if not st:
             self.seen_active = False
             return False
@@ -364,18 +362,11 @@ class Guard(object):
         return self._fps is None
 
 
-def service_loop(guard, monitor, is_slideshow_active, slide=lambda: ("", False, ""), is_covered=lambda: False,
-                 is_ours=lambda: False, is_near=lambda: False, viewer=None):
+def service_loop(guard, monitor, is_slideshow_active, slide=lambda: ("", False, ""), is_covered=lambda: False):
     """Body of service.py: restore leftovers, then watch until Kodi exits.
-
-    is_ours: the picture on the screen comes from PhotoPrism. Opened alone (no slideshow) it needs the moving pixel too,
-    so that it is drawn exactly like the pictures of a slideshow.
-    viewer: viewer.Viewer, told what happens to single photos.
-    is_near: the user is browsing pictures, one may be opened at any moment: look more often.
 
     is_covered: a video of the slideshow or the screensaver has taken the screen, the slideshow comes back after it."""
     guard.restore()
-    alone = False
     while not monitor.abortRequested():
         active = is_slideshow_active()
         if not active and guard.seen_active and is_covered():
@@ -384,21 +375,7 @@ def service_loop(guard, monitor, is_slideshow_active, slide=lambda: ("", False, 
                 break
             continue
         measuring = guard.tick(active, *(slide() if active else ("", False, "")))
-        if guard.redraw and guard.ts is None:  # not a KodiPrism slideshow
-            if active and not alone and is_ours():
-                alone = guard.redraw.on()
-            elif alone and not active:
-                guard.redraw.off()
-                alone = False
-        else:
-            alone = False  # the slideshow has its own pixel
-        near = not active and is_near()
-        if viewer and near:
-            viewer.browsing()
-        elif viewer and active and guard.ts is None:
-            viewer.opened(is_ours())
-        soon = (not alone and guard.ts is None) if active else near
-        if monitor.waitForAbort(0.2 if measuring else 0.3 if soon else 1):
+        if monitor.waitForAbort(0.2 if measuring else 1):
             break
     if guard.redraw:
         guard.redraw.off()
